@@ -1,6 +1,6 @@
 @import './WeeklyCard.css';
 
-/* Student Initials Avatar - Original Color Gradient */
+/* Student Initials Avatar - Warm Peach/Orange Theme */
 .int-monthly-avatar-square {
   display: flex;
   align-items: center;
@@ -8,15 +8,15 @@
   width: 68px;
   height: 68px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #5145e9, #9333ea);
-  color: #ffffff;
+  background: #ffedd5;
+  color: #ea580c;
   font-size: 26px;
   font-weight: 700;
   flex-shrink: 0;
-  box-shadow: 0 4px 10px rgba(100, 60, 220, 0.25);
+  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.08);
 }
 
-/* Original Badge Colors */
+/* Warm Badge Colors */
 .int-monthly-badge {
   display: inline-flex;
   align-items: center;
@@ -28,15 +28,15 @@
 }
 
 .int-monthly-badge--fulltime {
-  color: #4938ff;
-  background-color: #f0f2ff;
-  border: 1px solid #dce1f2;
+  color: #ea580c;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
 }
 
 .int-monthly-badge--batch {
-  color: #009b91;
-  background-color: #effbf9;
-  border: 1px solid #d4eae7;
+  color: #c2410c;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
 }
 
 .int-monthly-badge--id {
@@ -46,12 +46,12 @@
 }
 
 .int-monthly-badge--course {
-  color: #9228f5;
-  background-color: #faf3ff;
-  border: 1px solid #e9dff1;
+  color: #b45309;
+  background-color: #fef3c7;
+  border: 1px solid #fde68a;
 }
 
-/* Metrics Grid - 5 Columns with Original Border Colors */
+/* Metrics Grid - 5 Columns with Warm Orange & Amber Borders */
 .int-monthly-metrics-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -59,23 +59,23 @@
 }
 
 .int-monthly-metric--technical {
-  border: 1.5px solid #655cff;
+  border: 1.5px solid #ea580c;
 }
 
 .int-monthly-metric--aptitude {
-  border: 1.5px solid #00c6b4;
+  border: 1.5px solid #f59e0b;
 }
 
 .int-monthly-metric--logical {
-  border: 1.5px solid #b34cff;
+  border: 1.5px solid #ea580c;
 }
 
 .int-monthly-metric--communication {
-  border: 1.5px solid #3985ff;
+  border: 1.5px solid #f59e0b;
 }
 
 .int-monthly-metric--attendance {
-  border: 1.5px solid #ff650d;
+  border: 1.5px solid #ea580c;
 }
 
 .int-monthly-score-tag {
@@ -83,8 +83,9 @@
   align-items: center;
   padding: 3px 9px;
   border-radius: 5px;
-  background-color: #e5eaff;
-  color: #4138ed;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -94,6 +95,16 @@
   max-width: 200px;
   white-space: normal;
   word-break: break-word;
+}
+
+.wk-card-table tbody td:first-child:not(.wk-card-table-status) {
+  color: #c2410c;
+  font-weight: 700;
+}
+
+.wk-card-table tbody td:last-child:not(.wk-card-table-status) {
+  color: #c2410c;
+  font-weight: 600;
 }
 
 @media screen and (max-width: 1200px) {

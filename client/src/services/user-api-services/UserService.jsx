@@ -176,6 +176,40 @@ const UserService = () => {
     }
   };
 
+  // ======== Intern Mentor Card ======== //
+  const takeMyMentorCard = async ({ internId, email } = {}) => {
+    const token = localStorage.getItem("SMStoken");
+    const headers = token
+      ? { Authorization: token.startsWith("Bearer ") ? token : `Bearer ${token}` }
+      : {};
+
+    try {
+      const params = {};
+      if (internId) params.internId = internId;
+      if (email) params.email = email;
+
+      const response = await axiosPrivate.get("/mentorcard/my-card", {
+        params,
+        headers,
+      });
+
+      return response.data;
+    } catch (error) {
+      if (error?.response?.status === 404 && internId) {
+        try {
+          const fallbackRes = await axiosPrivate.get(
+            `/mentorcard/intern/${internId}`,
+            { headers }
+          );
+          return fallbackRes.data;
+        } catch (fallbackErr) {
+          throw fallbackErr.response?.data || fallbackErr;
+        }
+      }
+      throw error.response?.data || error;
+    }
+  };
+
   // ======== Intern Monthly Card ======== //
   const takeMyMonthlyCard = async ({ internId, email } = {}) => {
     try {
@@ -197,6 +231,7 @@ const UserService = () => {
   return {
     takeinternweeklyschedule,
     takeinternweeklycard,
+    takeMyMentorCard,
     takeallnotification,
     marknotificationread,
     markallnotificationsread,

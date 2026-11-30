@@ -48,6 +48,138 @@ const formatCardResponse = (card) => {
   };
 };
 
+const populateInternQuery = (q) =>
+  q
+    .populate("branch", "branchName name")
+    .populate("course", "courseName name")
+    .populate("batch", "batchName name")
+    .populate("careerAdvisor", "fullName");
+
+const findInternByEmail = (email) => {
+  const escapedEmail = String(email)
+    .trim()
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  return populateInternQuery(
+    Intern.findOne({
+      $or: [
+        { email: { $regex: `^${escapedEmail}$`, $options: "i" } },
+        { officialEmail: { $regex: `^${escapedEmail}$`, $options: "i" } },
+      ],
+      isDeleted: { $ne: true },
+    })
+  );
+};
+
+const buildMentorCardPayload = async (intern) => {
+  let batchName = intern.batch?.batchName || intern.batch?.name || "";
+  if (!batchName) {
+    const batchDoc = await Batch.findOne({
+      interns: intern._id,
+      isDeleted: { $ne: true },
+    }).select("batchName");
+    batchName = batchDoc?.batchName || "General";
+  }
+
+  const rawCards = await MentorCard.find({
+    internId: intern._id,
+    isDeleted: { $ne: true },
+  })
+    .populate("mentorId", "fullName name email officialEmail")
+    .sort({ startDate: -1, createdAt: -1 });
+
+  const cards = rawCards.map(formatCardResponse);
+
+  let testsConducted = 0;
+  let scorePctSum = 0;
+
+  cards.forEach((c) => {
+    if (c.isTest && typeof c.test_marks === "number") {
+      testsConducted += 1;
+      const total = c.test_total && c.test_total > 0 ? c.test_total : 100;
+      const pct = Math.min(100, Math.max(0, (c.test_marks / total) * 100));
+      scorePctSum += pct;
+    }
+  });
+
+  const avgTestScore =
+    testsConducted > 0 ? Math.round(scorePctSum / testsConducted) : 0;
+
+  return {
+    success: true,
+    intern: {
+      _id: intern._id,
+      fullName: (intern.fullName || "Intern").toUpperCase(),
+      initial: getInitials(intern.fullName),
+      mode: (intern.courseStatus || "FULL TIME").toUpperCase(),
+      batch: batchName,
+      studentId:
+        intern.admissionNumber ||
+        `STU-${intern._id.toString().slice(-4).toUpperCase()}`,
+      course: intern.course?.courseName || intern.course?.name || "Course",
+      branch: intern.branch?.branchName || intern.branch?.name || "",
+      email: intern.email || intern.officialEmail || "",
+    },
+    stats: {
+      totalCards: cards.length,
+      testsConducted,
+      avgTestScore,
+    },
+    cards,
+  };
+};
+
+// @desc    Get logged-in intern's mentor cards
+// @route   GET /mentorcard/my-card
+const getMyMentorCard = async (req, res) => {
+  try {
+    const { internId, email } = req.query;
+    let intern = null;
+
+    if (req.userType === "intern") {
+      if (req.userId && mongoose.Types.ObjectId.isValid(req.userId)) {
+        intern = await populateInternQuery(
+          Intern.findOne({ _id: req.userId, isDeleted: { $ne: true } })
+        );
+      }
+      if (!intern && req.user?.email) {
+        intern = await findInternByEmail(req.user.email);
+      }
+    } else {
+      if (internId && mongoose.Types.ObjectId.isValid(internId)) {
+        intern = await populateInternQuery(
+          Intern.findOne({ _id: internId, isDeleted: { $ne: true } })
+        );
+      } else if (email && String(email).trim()) {
+        intern = await findInternByEmail(email);
+      } else {
+        intern = await populateInternQuery(
+          Intern.findOne({ isDeleted: { $ne: true }, isActive: true }).sort({
+            fullName: 1,
+          })
+        );
+      }
+    }
+
+    if (!intern) {
+      return res.status(404).json({
+        success: false,
+        message: "Intern not found",
+      });
+    }
+
+    const payload = await buildMentorCardPayload(intern);
+    return res.status(200).json(payload);
+  } catch (error) {
+    console.error("Get My Mentor Cards Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch mentor cards",
+      error: error.message,
+    });
+  }
+};
+
 // @desc    Get intern details and all mentor cards for an intern
 // @route   GET /mentorcard/intern/:internId
 const getMentorCardsByIntern = async (req, res) => {
@@ -61,14 +193,19 @@ const getMentorCardsByIntern = async (req, res) => {
       });
     }
 
-    const intern = await Intern.findOne({
-      _id: internId,
-      isDeleted: false,
-    })
-      .populate("branch", "branchName name")
-      .populate("course", "courseName name")
-      .populate("batch", "batchName name")
-      .populate("careerAdvisor", "fullName");
+    if (req.userType === "intern" && String(internId) !== String(req.userId)) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied",
+      });
+    }
+
+    const intern = await populateInternQuery(
+      Intern.findOne({
+        _id: internId,
+        isDeleted: { $ne: true },
+      })
+    );
 
     if (!intern) {
       return res.status(404).json({
@@ -77,63 +214,8 @@ const getMentorCardsByIntern = async (req, res) => {
       });
     }
 
-    let batchName = intern.batch?.batchName || intern.batch?.name || "";
-    if (!batchName) {
-      const batchDoc = await Batch.findOne({
-        interns: intern._id,
-        isDeleted: false,
-      }).select("batchName");
-      batchName = batchDoc?.batchName || "General";
-    }
-
-    const rawCards = await MentorCard.find({
-      internId: intern._id,
-      isDeleted: { $ne: true },
-    })
-      .populate("mentorId", "fullName name email officialEmail")
-      .sort({ startDate: -1, createdAt: -1 });
-
-    const cards = rawCards.map(formatCardResponse);
-
-    let testsConducted = 0;
-    let scorePctSum = 0;
-
-    cards.forEach((c) => {
-      if (c.isTest && typeof c.test_marks === "number") {
-        testsConducted += 1;
-        const total = c.test_total && c.test_total > 0 ? c.test_total : 100;
-        const pct = Math.min(100, Math.max(0, (c.test_marks / total) * 100));
-        scorePctSum += pct;
-      }
-    });
-
-    const avgTestScore =
-      testsConducted > 0 ? Math.round(scorePctSum / testsConducted) : 0;
-
-    return res.status(200).json({
-      success: true,
-      intern: {
-        _id: intern._id,
-        fullName: intern.fullName || "Intern",
-        initial: getInitials(intern.fullName),
-        mode: (intern.courseStatus || "FULL TIME").toUpperCase(),
-        batch: batchName,
-        studentId:
-          intern.admissionNumber ||
-          `STU-${intern._id.toString().slice(-4).toUpperCase()}`,
-        course:
-          intern.course?.courseName || intern.course?.name || "Course",
-        branch:
-          intern.branch?.branchName || intern.branch?.name || "",
-        email: intern.email || intern.officialEmail || "",
-      },
-      stats: {
-        totalCards: cards.length,
-        testsConducted,
-        avgTestScore,
-      },
-      cards,
-    });
+    const payload = await buildMentorCardPayload(intern);
+    return res.status(200).json(payload);
   } catch (error) {
     console.error("Get Mentor Cards Error:", error);
     return res.status(500).json({
@@ -238,6 +320,13 @@ const buildCardDocument = (item, internId, creator) => {
 // @route   POST /mentorcard
 const createMentorCard = async (req, res) => {
   try {
+    if (req.userType === "intern") {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. Staff or Admin privileges required.",
+      });
+    }
+
     const { internId, cards } = req.body;
 
     if (!internId || !mongoose.Types.ObjectId.isValid(internId)) {
@@ -297,6 +386,13 @@ const createMentorCard = async (req, res) => {
 // @route   PUT /mentorcard/:id
 const updateMentorCard = async (req, res) => {
   try {
+    if (req.userType === "intern") {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. Staff or Admin privileges required.",
+      });
+    }
+
     const { id } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -378,6 +474,13 @@ const updateMentorCard = async (req, res) => {
 // @route   DELETE /mentorcard/:id
 const deleteMentorCard = async (req, res) => {
   try {
+    if (req.userType === "intern") {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. Staff or Admin privileges required.",
+      });
+    }
+
     const { id } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -420,6 +523,7 @@ const deleteMentorCard = async (req, res) => {
 };
 
 module.exports = {
+  getMyMentorCard,
   getMentorCardsByIntern,
   createMentorCard,
   updateMentorCard,

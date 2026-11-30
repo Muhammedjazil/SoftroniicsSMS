@@ -26,15 +26,25 @@ const internRouteMeta = {
         parentPath: "My Weekly Schedule",
         currentPath: "Weekly Schedule"
     },
+    "/internmentorcard": {
+        title: "My Mentor Card",
+        parentPath: "My Mentor Card",
+        currentPath: "My Card"
+    },
+    "/student/mentor_card": {
+        title: "My Mentor Card",
+        parentPath: "My Mentor Card",
+        currentPath: "My Card"
+    },
     "/internweeklycard": {
-        title: "Weekly Evaluation Card",
-        parentPath: "Weekly Card",
-        currentPath: "Performance Details"
+        title: "My Mentor Card",
+        parentPath: "My Mentor Card",
+        currentPath: "My Card"
     },
     "/student/weekly_card": {
-        title: "Weekly Evaluation Card",
-        parentPath: "Weekly Card",
-        currentPath: "Performance Details"
+        title: "My Mentor Card",
+        parentPath: "My Mentor Card",
+        currentPath: "My Card"
     },
     "/internmonthlycard": {
         title: "Monthly Evaluation Card",
