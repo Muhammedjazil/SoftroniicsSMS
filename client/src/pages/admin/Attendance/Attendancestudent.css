@@ -212,7 +212,11 @@
 }
 
 #attendance-student-day {
-    width: 197px;
+    width: 170px;
+}
+
+#attendance-student-time {
+    width: 195px;
 }
 
 #attendance-student-branch {

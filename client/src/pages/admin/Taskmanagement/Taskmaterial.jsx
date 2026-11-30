@@ -20,6 +20,7 @@ import {
 } from "react-icons/md";
 
 import AdminService from "../../../services/admin-api-services/AdminService";
+import usePermission from "../../../hooks/usePermission";
 import Loader from "../../../components/common/Loader";
 import { useToast } from "../../../components/common/Toast";
 import "./Taskmaterial.css";
@@ -77,6 +78,10 @@ const getFileName = (filePath) => {
 
 const Taskmaterial = () => {
   const { showToast, ToastContainer } = useToast();
+  const { isMentor, can } = usePermission();
+  const canAddMaterial = can("materialManagement", "addMaterial");
+  const canEditMaterial = can("materialManagement", "editMaterial");
+  const canDeleteMaterial = can("materialManagement", "deleteMaterial");
   const {
     takematerials,
     takematerialbyid,
@@ -1388,15 +1393,17 @@ const Taskmaterial = () => {
               Material List
             </button>
 
-            <button
-              type="button"
-              className={`syl-mgmt-tab-btn ${
-                mode === "create" ? "syl-mgmt-tab-btn--active" : ""
-              }`}
-              onClick={handleNew}
-            >
-              New Material
-            </button>
+            {canAddMaterial && (
+              <button
+                type="button"
+                className={`syl-mgmt-tab-btn ${
+                  mode === "create" ? "syl-mgmt-tab-btn--active" : ""
+                }`}
+                onClick={handleNew}
+              >
+                New Material
+              </button>
+            )}
           </div>
 
           {mode === "list" && (
@@ -1445,37 +1452,41 @@ const Taskmaterial = () => {
                 <FiChevronDown className="syl-mgmt-select-arrow" />
               </div>
 
-              <div className="syl-mgmt-filter-select-wrapper" style={{ width: "160px" }}>
-                <select
-                  className="syl-mgmt-filter-select"
-                  value={mentorFilter}
-                  onChange={(e) => setMentorFilter(e.target.value)}
-                >
-                  <option value="all">All Mentors</option>
-                  {dropdowns.mentors.map((mentor) => (
-                    <option key={getId(mentor)} value={getId(mentor)}>
-                      {getName(mentor, ["fullName", "email"])}
-                    </option>
-                  ))}
-                </select>
-                <FiChevronDown className="syl-mgmt-select-arrow" />
-              </div>
+              {!isMentor && (
+                <div className="syl-mgmt-filter-select-wrapper" style={{ width: "160px" }}>
+                  <select
+                    className="syl-mgmt-filter-select"
+                    value={mentorFilter}
+                    onChange={(e) => setMentorFilter(e.target.value)}
+                  >
+                    <option value="all">All Mentors</option>
+                    {dropdowns.mentors.map((mentor) => (
+                      <option key={getId(mentor)} value={getId(mentor)}>
+                        {getName(mentor, ["fullName", "email"])}
+                      </option>
+                    ))}
+                  </select>
+                  <FiChevronDown className="syl-mgmt-select-arrow" />
+                </div>
+              )}
 
-              <div className="syl-mgmt-filter-select-wrapper" style={{ width: "160px" }}>
-                <select
-                  className="syl-mgmt-filter-select"
-                  value={branchFilter}
-                  onChange={(e) => setBranchFilter(e.target.value)}
-                >
-                  <option value="all">All Branches</option>
-                  {dropdowns.branches.map((branch) => (
-                    <option key={getId(branch)} value={getId(branch)}>
-                      {branch.branchName}
-                    </option>
-                  ))}
-                </select>
-                <FiChevronDown className="syl-mgmt-select-arrow" />
-              </div>
+              {(!isMentor || dropdowns.branches.length > 1) && (
+                <div className="syl-mgmt-filter-select-wrapper" style={{ width: "160px" }}>
+                  <select
+                    className="syl-mgmt-filter-select"
+                    value={branchFilter}
+                    onChange={(e) => setBranchFilter(e.target.value)}
+                  >
+                    <option value="all">All Branches</option>
+                    {dropdowns.branches.map((branch) => (
+                      <option key={getId(branch)} value={getId(branch)}>
+                        {branch.branchName}
+                      </option>
+                    ))}
+                  </select>
+                  <FiChevronDown className="syl-mgmt-select-arrow" />
+                </div>
+              )}
             </div>
           </div>
 
@@ -1572,20 +1583,24 @@ const Taskmaterial = () => {
                             >
                               View
                             </button>
-                            <button
-                              type="button"
-                              className="syl-mgmt-text-action syl-mgmt-text-action--edit"
-                              onClick={() => handleEdit(material)}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className="syl-mgmt-text-action syl-mgmt-text-action--delete"
-                              onClick={() => handleDelete(getId(material))}
-                            >
-                              Delete
-                            </button>
+                            {canEditMaterial && (
+                              <button
+                                type="button"
+                                className="syl-mgmt-text-action syl-mgmt-text-action--edit"
+                                onClick={() => handleEdit(material)}
+                              >
+                                Edit
+                              </button>
+                            )}
+                            {canDeleteMaterial && (
+                              <button
+                                type="button"
+                                className="syl-mgmt-text-action syl-mgmt-text-action--delete"
+                                onClick={() => handleDelete(getId(material))}
+                              >
+                                Delete
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

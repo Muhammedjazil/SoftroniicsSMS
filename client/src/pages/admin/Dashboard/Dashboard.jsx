@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import usePermission from "../../../hooks/usePermission";
 import {
   FiSearch,
   FiBell,
@@ -22,8 +23,33 @@ import "./Dashboard.css";
 const COURSE_FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=400&q=80";
 
+const QUICK_NAV_ITEMS = [
+  { title: "Dashboard", path: "/dashboard", category: "GENERAL", module: null, action: null },
+  { title: "Mentor Batches", path: "/mentorbatches", category: "SCHEDULE", module: "mentorManagement", action: "viewMentor" },
+  { title: "Task Management", path: "/tasks", category: "TASK MANAGEMENT", module: "taskManagement", action: "viewTask" },
+  { title: "Material", path: "/taskmaterial", category: "TASK MANAGEMENT", module: "materialManagement", action: "viewMaterial" },
+  { title: "Task Evaluation", path: "/taskevaluation", category: "TASK MANAGEMENT", module: "taskManagement", action: "viewTask" },
+  { title: "Student Attendance", path: "/attendancestudent", category: "ATTENDANCE", module: "attendanceManagement", action: "viewAttendance" },
+  { title: "Leave Request", path: "/leaverequest", category: "ATTENDANCE", module: "leaveManagement", action: "viewLeave" },
+  { title: "Batches", path: "/batchmanagement", category: "SCHEDULE", module: "batchManagement", action: "viewBatch" },
+  { title: "Timing", path: "/timingsmanagement", category: "SCHEDULE", module: "scheduleTiming", action: "viewTiming" },
+  { title: "Weekly Schedule", path: "/weeklyschedule", category: "SCHEDULE", module: "weeklySchedule", action: "viewSchedule" },
+  { title: "Intern Management", path: "/internmanagement", category: "ADMINISTRATION", module: "studentManagement", action: "viewStudent" },
+  { title: "Staff Management", path: "/staffmanagement", category: "ADMINISTRATION", module: "staffManagement", action: "viewStaff" },
+  { title: "Role Management", path: "/rolemanagement", category: "ADMINISTRATION", module: "roleManagement", action: "viewRole" },
+  { title: "Category", path: "/categories", category: "CATEGORY", module: "categoryManagement", action: "viewCategory" },
+  { title: "Course", path: "/course", category: "CATEGORY", module: "courseManagement", action: "viewCourse" },
+  { title: "Module", path: "/modulemanagement", category: "SYLLABUS", module: "moduleManagement", action: "viewModule" },
+  { title: "Topic", path: "/topicsmanagement", category: "SYLLABUS", module: "topicManagement", action: "viewTopic" },
+  { title: "Branch", path: "/branch", category: "SETTINGS", module: "branchManagement", action: "viewBranch" },
+  { title: "Notification", path: "/notification", category: "SETTINGS", module: "notificationManagement", action: "viewNotification" },
+];
+
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { can } = usePermission();
+  const searchWrapperRef = useRef(null);
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
   const {
     takecourses,
     takebatches,
@@ -234,6 +260,33 @@ const Dashboard = () => {
     fetchDashboardData();
   }, []);
 
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (
+        searchWrapperRef.current &&
+        !searchWrapperRef.current.contains(event.target)
+      ) {
+        setSearchDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  const permittedNavItems = useMemo(() => {
+    const query = searchQuery.toLowerCase().trim();
+    return QUICK_NAV_ITEMS.filter((item) => {
+      if (item.module && item.action && !can(item.module, item.action)) {
+        return false;
+      }
+      if (!query) return true;
+      return (
+        item.title.toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query)
+      );
+    });
+  }, [searchQuery, can]);
+
   const filteredCourses = useMemo(() => {
     return coursesList.filter((course) => {
       const matchesSearch =
@@ -269,26 +322,73 @@ const Dashboard = () => {
         </div>
 
         <div className="dsh-actions-group">
-          <div className="dsh-search-bar">
-            <FiSearch className="dsh-search-icon" />
-            <input
-              type="text"
-              placeholder="Search pages, courses, or topics..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="dsh-search-input"
-            />
+          <div className="dsh-search-wrapper" ref={searchWrapperRef}>
+            <div className="dsh-search-bar">
+              <FiSearch className="dsh-search-icon" />
+              <input
+                type="text"
+                placeholder="Search pages, courses, or topics..."
+                value={searchQuery}
+                onFocus={() => setSearchDropdownOpen(true)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setSearchDropdownOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setSearchDropdownOpen(false);
+                }}
+                className="dsh-search-input"
+              />
+            </div>
+
+            {searchDropdownOpen && (
+              <div className="dsh-quick-nav-dropdown">
+                <div className="dsh-quick-nav-header">
+                  <span className="dsh-quick-nav-title">QUICK NAVIGATION</span>
+                  <span className="dsh-quick-nav-count">
+                    {permittedNavItems.length} RESULT(S)
+                  </span>
+                </div>
+
+                {permittedNavItems.length === 0 ? (
+                  <div className="dsh-quick-nav-empty">
+                    No matching permitted pages found
+                  </div>
+                ) : (
+                  <div className="dsh-quick-nav-list">
+                    {permittedNavItems.map((item) => (
+                      <button
+                        key={item.path + item.title}
+                        type="button"
+                        className="dsh-quick-nav-item"
+                        onClick={() => {
+                          setSearchDropdownOpen(false);
+                          navigate(item.path);
+                        }}
+                      >
+                        <span className="dsh-quick-nav-name">{item.title}</span>
+                        <span className="dsh-quick-nav-badge">
+                          {item.category}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
-          <button
-            type="button"
-            className="dsh-bell-btn"
-            onClick={() => navigate("/notification")}
-            title="Notifications"
-          >
-            <FiBell />
-            <span className="dsh-bell-badge" />
-          </button>
+          {can("notificationManagement", "viewNotification") && (
+            <button
+              type="button"
+              className="dsh-bell-btn"
+              onClick={() => navigate("/notification")}
+              title="Notifications"
+            >
+              <FiBell />
+              <span className="dsh-bell-badge" />
+            </button>
+          )}
         </div>
       </header>
 

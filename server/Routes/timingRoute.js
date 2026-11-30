@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const { checkAuth, checkPermission } = require("../Middleware/checkAuth");
 const {
   createTiming,
   getAllTimings,
@@ -7,9 +8,9 @@ const {
   deleteTiming,
 } = require("../Controllers/timingController");
 
-router.post("/", createTiming);
-router.get("/", getAllTimings);
-router.put("/:id", updateTiming);
-router.delete("/:id", deleteTiming);
+router.post("/", checkAuth, checkPermission("scheduleTiming", "addTiming"), createTiming);
+router.get("/", checkAuth, getAllTimings);
+router.put("/:id", checkAuth, checkPermission("scheduleTiming", "editTiming"), updateTiming);
+router.delete("/:id", checkAuth, checkPermission("scheduleTiming", "deleteTiming"), deleteTiming);
 
 module.exports = router;

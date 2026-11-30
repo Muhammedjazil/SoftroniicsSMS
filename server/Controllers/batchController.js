@@ -85,8 +85,14 @@ const createBatch = async (req, res) => {
 const getAllBatches = async (req, res) => {
   try {
     const { branch, status, search } = req.query;
+    const { getMentorScope } = require("../Config/mentorScope");
+    const { isRestrictedMentor, assignedBatchIds } = await getMentorScope(req);
 
     const filter = { isDeleted: false };
+
+    if (isRestrictedMentor) {
+      filter._id = { $in: assignedBatchIds };
+    }
 
     if (branch && branch !== "All Branches") {
       filter.branch = branch;

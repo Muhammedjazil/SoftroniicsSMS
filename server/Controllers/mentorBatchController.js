@@ -6,6 +6,7 @@ const DayCombination = require("../Models/dayCombinationModel");
 const Day = require("../Models/dayModel");
 const Module = require("../Models/moduleModel");
 const Branch = require("../Models/branchModel");
+const Intern = require("../Models/internModel");
 
 // Helper: Format DayCombination into readable days array & string
 const extractDaysInfo = (dayCombObj) => {
@@ -21,11 +22,35 @@ const extractDaysInfo = (dayCombObj) => {
   return { dayNames: daysArr, label };
 };
 
+// Helper: Check if the authenticated user is a mentor (non-admin)
+const getRestrictedMentorId = async (req) => {
+  if (
+    req.userType === "admin" ||
+    (req.userRole && /^super\s*admin$/i.test(req.userRole))
+  ) {
+    return null;
+  }
+
+  if (req.userType === "staff" && req.userId) {
+    const staff = await Staff.findById(req.userId)
+      .select("isMentor role")
+      .populate("role", "role")
+      .lean();
+    const roleName = staff?.role?.role || req.userRole || "";
+    if (staff?.isMentor || /^mentor$/i.test(roleName)) {
+      return req.userId.toString();
+    }
+  }
+
+  return null;
+};
+
 // @desc    Get all active mentors (optionally filtered by branch)
 // @route   GET /mentorbatches/mentors?branchId=...
 const getMentors = async (req, res) => {
   try {
     const { branchId } = req.query;
+    const restrictedMentorId = await getRestrictedMentorId(req);
 
     const filter = {
       isMentor: true,
@@ -33,7 +58,9 @@ const getMentors = async (req, res) => {
       employmentStatus: "Active",
     };
 
-    if (branchId && branchId !== "All Branches") {
+    if (restrictedMentorId) {
+      filter._id = restrictedMentorId;
+    } else if (branchId && branchId !== "All Branches") {
       filter.$or = [
         { branch: branchId },
         { isMultipleBranch: true, multipleBranches: branchId },
@@ -60,6 +87,13 @@ const getMentorScheduleDetails = async (req, res) => {
   try {
     const { mentorId } = req.params;
     const { startDate, branchId } = req.query;
+
+    const restrictedMentorId = await getRestrictedMentorId(req);
+    if (restrictedMentorId && restrictedMentorId !== mentorId) {
+      return res.status(403).json({
+        message: "Access denied: Mentors can only view their own assigned batches.",
+      });
+    }
 
     // 1. Fetch Mentor Profile
     const mentor = await Staff.findOne({ _id: mentorId, isDeleted: false })
@@ -265,7 +299,39 @@ const getMentorScheduleDetails = async (req, res) => {
       });
     });
 
-    const assignedBatches = Array.from(assignedBatchMap.values()).map(({ daySet, ...rest }) => rest);
+    const assignedBatchesRaw = Array.from(assignedBatchMap.values()).map(({ daySet, ...rest }) => rest);
+    const batchIds = assignedBatchesRaw.map((b) => b.id);
+
+    const internsByBatch = new Map();
+    if (batchIds.length > 0) {
+      const batchInterns = await Intern.find({
+        batch: { $in: batchIds },
+        isDeleted: false,
+      })
+        .populate("course", "courseName")
+        .select("fullName admissionNumber batch course")
+        .sort({ fullName: 1 })
+        .lean();
+
+      batchInterns.forEach((intern) => {
+        const bKey = intern.batch?.toString();
+        if (!bKey) return;
+        if (!internsByBatch.has(bKey)) {
+          internsByBatch.set(bKey, []);
+        }
+        internsByBatch.get(bKey).push({
+          id: intern._id,
+          fullName: intern.fullName,
+          admissionNumber: intern.admissionNumber || "",
+          course: intern.course?.courseName || "COURSE",
+        });
+      });
+    }
+
+    const assignedBatches = assignedBatchesRaw.map((b) => ({
+      ...b,
+      interns: internsByBatch.get(b.id.toString()) || [],
+    }));
     const timeline = Array.from(slotMap.values());
 
     // Count total active schedule entries

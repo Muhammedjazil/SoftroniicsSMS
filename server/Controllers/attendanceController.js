@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Attendance = require("../Models/attendanceModel");
 const Intern = require("../Models/internModel");
+const { getMentorScope } = require("../Config/mentorScope");
 require("../Models/branchModel");
 require("../Models/batchModel");
 require("../Models/courseModel");
@@ -16,13 +17,32 @@ const getAttendanceStudents = async (req, res) => {
       });
     }
 
+    const { isRestrictedMentor, assignedBatchIds, assignedBranchIds } = await getMentorScope(req);
+
+    if (isRestrictedMentor && !assignedBranchIds.includes(branch)) {
+      return res.status(403).json({
+        message: "Access denied: You can only view attendance for your assigned branches."
+      });
+    }
+
     const filter = {
       branch,
       isDeleted: false,
       isActive: true
     };
 
-    if (batch && batch !== "All Batches") {
+    if (isRestrictedMentor) {
+      if (batch && batch !== "All Batches") {
+        if (!assignedBatchIds.includes(batch)) {
+          return res.status(403).json({
+            message: "Access denied: You can only view attendance for your assigned batches."
+          });
+        }
+        filter.batch = batch;
+      } else {
+        filter.batch = { $in: assignedBatchIds };
+      }
+    } else if (batch && batch !== "All Batches") {
       filter.batch = batch;
     }
 
@@ -85,13 +105,32 @@ const createDailyAttendance = async (req, res) => {
       });
     }
 
+    const { isRestrictedMentor, assignedBatchIds, assignedBranchIds } = await getMentorScope(req);
+
+    if (isRestrictedMentor && !assignedBranchIds.includes(branch)) {
+      return res.status(403).json({
+        message: "Access denied: You can only view attendance for your assigned branches."
+      });
+    }
+
     const filter = {
       branch,
       isDeleted: false,
       isActive: true
     };
 
-    if (batch && batch !== "All Batches") {
+    if (isRestrictedMentor) {
+      if (batch && batch !== "All Batches") {
+        if (!assignedBatchIds.includes(batch)) {
+          return res.status(403).json({
+            message: "Access denied: You can only create attendance for your assigned batches."
+          });
+        }
+        filter.batch = batch;
+      } else {
+        filter.batch = { $in: assignedBatchIds };
+      }
+    } else if (batch && batch !== "All Batches") {
       filter.batch = batch;
     }
 
@@ -146,12 +185,35 @@ const createDailyAttendance = async (req, res) => {
 // SAVE ATTENDANCE
 const saveAttendance = async (req, res) => {
   try {
-    const { date, branch, students, batch } = req.body;
+    const { date, branch, students, batch, day, timeSlot, time } = req.body;
 
     if (!date || !branch || !Array.isArray(students) || !students.length) {
       return res.status(400).json({
         message: "Date, branch and students are required"
       });
+    }
+
+    const { isRestrictedMentor, assignedBatchIds, assignedBranchIds } = await getMentorScope(req);
+    if (isRestrictedMentor) {
+      if (!assignedBranchIds.includes(branch)) {
+        return res.status(403).json({
+          message: "Access denied: You can only mark attendance for your assigned branches."
+        });
+      }
+      const internIds = students
+        .map((s) => s.internId || s.studentId || s.id || s._id)
+        .filter(Boolean);
+      const internDocs = await Intern.find({ _id: { $in: internIds } })
+        .select("batch")
+        .lean();
+      const hasUnauthorized = internDocs.some(
+        (doc) => !doc.batch || !assignedBatchIds.includes(doc.batch.toString())
+      );
+      if (hasUnauthorized) {
+        return res.status(403).json({
+          message: "Access denied: You can only mark attendance for your assigned batches."
+        });
+      }
     }
 
     const selectedDate = new Date(`${date}T00:00:00.000Z`);
@@ -189,6 +251,13 @@ const saveAttendance = async (req, res) => {
         date: selectedDate,
         status: rawStatus
       };
+
+      if (day) {
+        updateSet.day = day;
+      }
+      if (timeSlot || time) {
+        updateSet.timeSlot = timeSlot || time;
+      }
 
       const resolvedBatch =
         student.batch || (batch && batch !== "All Batches" ? batch : null);
@@ -230,9 +299,22 @@ const getAttendanceReports = async (req, res) => {
   try {
     const { branch, month, year } = req.query;
 
+    const { isRestrictedMentor, assignedBatchIds, assignedBranchIds } = await getMentorScope(req);
     const filter = {};
 
-    if (branch && branch !== "All Branches") {
+    if (isRestrictedMentor) {
+      filter.batch = { $in: assignedBatchIds };
+      if (branch && branch !== "All Branches") {
+        if (!assignedBranchIds.includes(branch)) {
+          return res.status(403).json({
+            message: "Access denied: You can only view reports for your assigned branches."
+          });
+        }
+        filter.branch = branch;
+      } else {
+        filter.branch = { $in: assignedBranchIds };
+      }
+    } else if (branch && branch !== "All Branches") {
       filter.branch = branch;
     }
 

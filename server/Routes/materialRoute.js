@@ -4,14 +4,15 @@ const router = express.Router();
 
 const materialController = require("../Controllers/materialController");
 const materialUpload = require("../Middleware/materialUpload");
-const { checkAuth: CheckAuth } = require("../Middleware/checkAuth");
+const { checkAuth: CheckAuth, checkPermission } = require("../Middleware/checkAuth");
 // Admin routes
-router.get("/dropdowns", CheckAuth, materialController.getMaterialDropdowns);
-router.get("/", CheckAuth, materialController.getMaterials);
+router.get("/dropdowns", CheckAuth, checkPermission("materialManagement", "viewMaterial"), materialController.getMaterialDropdowns);
+router.get("/", CheckAuth, checkPermission("materialManagement", "viewMaterial"), materialController.getMaterials);
 
 router.post(
   "/",
   CheckAuth,
+  checkPermission("materialManagement", "addMaterial"),
   materialUpload.single("attachments"),
   materialController.createMaterial
 );
@@ -19,11 +20,12 @@ router.post(
 router.put(
   "/:id",
   CheckAuth,
+  checkPermission("materialManagement", "editMaterial"),
   materialUpload.single("attachments"),
   materialController.updateMaterial
 );
 
-router.delete("/:id", CheckAuth, materialController.deleteMaterial);
+router.delete("/:id", CheckAuth, checkPermission("materialManagement", "deleteMaterial"), materialController.deleteMaterial);
 
 // Intern route - keep before /:id
 router.get("/intern", CheckAuth, materialController.getInternMaterials);

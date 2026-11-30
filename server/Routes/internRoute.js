@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const upload = require("../Middleware/upload");
+const { checkAuth, checkPermission } = require("../Middleware/checkAuth");
 
 const {
   createIntern,
@@ -12,6 +13,8 @@ const {
 
 router.post(
   "/",
+  checkAuth,
+  checkPermission("studentManagement", "addStudent"),
   upload.fields([
     { name: "photo", maxCount: 1 },
     { name: "resume", maxCount: 1 }
@@ -19,12 +22,14 @@ router.post(
   createIntern
 );
 
-router.get("/", getAllInterns);
+router.get("/", checkAuth, checkPermission("studentManagement", "viewStudent"), getAllInterns);
 
-router.delete("/:id",removeintern);
+router.delete("/:id", checkAuth, checkPermission("studentManagement", "deleteStudent"), removeintern);
 
 router.put(
   "/:id",
+  checkAuth,
+  checkPermission("studentManagement", "editStudent"),
   upload.fields([
     { name: "photo", maxCount: 1 },
     { name: "resume", maxCount: 1 }

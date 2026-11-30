@@ -10,10 +10,10 @@ const {
   getMyAttendance
 } = require("../Controllers/attendanceController");
 
-router.get("/students", getAttendanceStudents);
-router.get("/create", createDailyAttendance);
-router.post("/save", saveAttendance);
-router.get("/reports", getAttendanceReports);
+router.get("/students", checkAuth, checkPermission("attendanceManagement", "viewAttendance"), getAttendanceStudents);
+router.get("/create", checkAuth, checkPermission("attendanceManagement", "addAttendance"), createDailyAttendance);
+router.post("/save", checkAuth, checkPermission("attendanceManagement", "addAttendance"), saveAttendance);
+router.get("/reports", checkAuth, checkPermission("attendanceManagement", "viewAttendance"), getAttendanceReports);
 
 router.get("/my-attendance",checkAuth,getMyAttendance);
 

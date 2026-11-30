@@ -4,11 +4,16 @@ import { LuX, LuSearch } from 'react-icons/lu';
 import { HiOutlineArrowDownTray } from 'react-icons/hi2';
 import { FiChevronDown, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import AdminService from '../../../services/admin-api-services/AdminService';
+import usePermission from '../../../hooks/usePermission';
 import Loader from '../../../components/common/Loader';
 import { useToast } from '../../../components/common/Toast';
 
 const Categories = () => {
   const { showToast, ToastContainer } = useToast();
+  const { can } = usePermission();
+  const canAddCategory = can('categoryManagement', 'addCategory');
+  const canEditCategory = can('categoryManagement', 'editCategory');
+  const canDeleteCategory = can('categoryManagement', 'deleteCategory');
   const {
     createcategory,
     takecategories,
@@ -348,17 +353,19 @@ const Categories = () => {
           >
             Categories List
           </button>
-          <button
-            type="button"
-            className={`cat-mgmt-tab-btn ${
-              activeTab === 'new-category' || activeTab === 'edit-category'
-                ? 'cat-mgmt-tab-btn--active'
-                : ''
-            }`}
-            onClick={handleOpenNewCategory}
-          >
-            {activeTab === 'edit-category' ? 'Edit Category' : 'New Category'}
-          </button>
+          {(canAddCategory || activeTab === 'edit-category') && (
+            <button
+              type="button"
+              className={`cat-mgmt-tab-btn ${
+                activeTab === 'new-category' || activeTab === 'edit-category'
+                  ? 'cat-mgmt-tab-btn--active'
+                  : ''
+              }`}
+              onClick={handleOpenNewCategory}
+            >
+              {activeTab === 'edit-category' ? 'Edit Category' : 'New Category'}
+            </button>
+          )}
         </div>
 
         <button
@@ -471,20 +478,24 @@ const Categories = () => {
                         >
                           View
                         </button>
-                        <button
-                          type="button"
-                          className="cat-mgmt-text-action cat-mgmt-text-action--edit"
-                          onClick={() => handleOpenEditCategory(item)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="cat-mgmt-text-action cat-mgmt-text-action--delete"
-                          onClick={() => handleDeleteCategory(item.id)}
-                        >
-                          Delete
-                        </button>
+                        {canEditCategory && (
+                          <button
+                            type="button"
+                            className="cat-mgmt-text-action cat-mgmt-text-action--edit"
+                            onClick={() => handleOpenEditCategory(item)}
+                          >
+                            Edit
+                          </button>
+                        )}
+                        {canDeleteCategory && (
+                          <button
+                            type="button"
+                            className="cat-mgmt-text-action cat-mgmt-text-action--delete"
+                            onClick={() => handleDeleteCategory(item.id)}
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
