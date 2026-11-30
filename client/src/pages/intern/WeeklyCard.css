@@ -117,12 +117,12 @@
   width: 68px;
   height: 68px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  color: #ffffff;
+  background: #ffedd5;
+  color: #ea580c;
   font-size: 26px;
   font-weight: 700;
   flex-shrink: 0;
-  box-shadow: 0 4px 10px rgba(99, 102, 241, 0.25);
+  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.08);
 }
 
 .wk-card-identity-details {
@@ -157,15 +157,15 @@
 }
 
 .wk-card-badge--indigo {
-  background-color: #eef2ff;
-  border: 1px solid #c7d2fe;
-  color: #4f46e5;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #ea580c;
 }
 
 .wk-card-badge--teal {
-  background-color: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #059669;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
 }
 
 .wk-card-badge--slate {
@@ -175,9 +175,9 @@
 }
 
 .wk-card-badge--purple {
-  background-color: #f5f3ff;
-  border: 1px solid #ddd6fe;
-  color: #7c3aed;
+  background-color: #fef3c7;
+  border: 1px solid #fde68a;
+  color: #b45309;
 }
 
 /* Metrics Row */
@@ -200,15 +200,15 @@
 }
 
 .wk-card-metric-box--teal {
-  border: 1.5px solid #14b8a6;
+  border: 1.5px solid #ea580c;
 }
 
 .wk-card-metric-box--purple {
-  border: 1.5px solid #8b5cf6;
+  border: 1.5px solid #f59e0b;
 }
 
 .wk-card-metric-box--orange {
-  border: 1.5px solid #f97316;
+  border: 1.5px solid #ea580c;
 }
 
 .wk-card-metric-top {
@@ -230,7 +230,7 @@
   align-items: center;
   padding: 3px 9px;
   border-radius: 5px;
-  background-color: #4f46e5;
+  background-color: #ea580c;
   color: #ffffff;
   font-size: 9.5px;
   font-weight: 700;
@@ -316,6 +316,53 @@
   font-size: 14px;
   font-weight: 500;
   color: #64748b;
+}
+
+.wk-card-col-index {
+  color: #ea580c !important;
+  font-weight: 700;
+}
+
+.wk-card-col-subject {
+  color: #0f172a !important;
+  font-weight: 700;
+}
+
+.wk-card-col-note {
+  color: #64748b !important;
+  font-style: italic;
+}
+
+.wk-card-col-mentor {
+  color: #c2410c !important;
+  font-weight: 600;
+}
+
+.wk-card-test-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.wk-card-test-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: #475569;
+  line-height: 1.2;
+}
+
+.wk-card-test-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background-color: #fef3c7;
+  border: 1px solid #fde68a;
+  color: #b45309;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 /* Responsive Breakpoints */

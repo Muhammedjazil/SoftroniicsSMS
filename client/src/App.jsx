@@ -451,6 +451,7 @@ function App() {
           <Route path="/interntask" element={<Intrentask />} />
           <Route path="/internattendance" element={<Internattendance />} />
           <Route path="/internweekly" element={<InternWeeklySchedule />} />
+          <Route path="/internmentorcard" element={<WeeklyCard />} />
           <Route path="/internweeklycard" element={<WeeklyCard />} />
           <Route path="/internmonthlycard" element={<Internmonthlycard />} />
 
@@ -459,6 +460,7 @@ function App() {
 
           {/* Aliases for /student/ paths */}
           <Route path="/student/weekly_schedule" element={<InternWeeklySchedule />} />
+          <Route path="/student/mentor_card" element={<WeeklyCard />} />
           <Route path="/student/weekly_card" element={<WeeklyCard />} />
           <Route path="/student/attendance" element={<Internattendance />} />
           <Route path="/student/task" element={<Intrentask />} />

@@ -32,8 +32,8 @@ export const Internnavbar = () => {
             icon: <FiCalendar />
         },
         {
-            name: "Weekly Card",
-            path: "/internweeklycard",
+            name: "Mentor Card",
+            path: "/internmentorcard",
             icon: <FiFileText />
         },
         {

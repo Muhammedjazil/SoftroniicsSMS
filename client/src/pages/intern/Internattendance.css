@@ -7,32 +7,29 @@
   gap: 20px;
 }
 
-.wk-card-metric-box--total {
-  border: 1.5px solid #3180ff;
-}
-
-.wk-card-metric-box--present {
-  border: 1.5px solid #06b987;
-}
-
-.wk-card-metric-box--absent {
-  border: 1.5px solid #ff4564;
-}
-
+.wk-card-metric-box--total,
+.wk-card-metric-box--present,
+.wk-card-metric-box--absent,
 .wk-card-metric-box--percentage {
-  border: 1.5px solid #f5a000;
+  border: 1px solid #e2e8f0;
 }
 
 .wk-card-score-tag--total {
-  background-color: #3180ff;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
 }
 
 .wk-card-score-tag--present {
-  background-color: #06b987;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #10b981;
 }
 
 .wk-card-score-tag--absent {
-  background-color: #ff4564;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #ef4444;
 }
 
 /* Main Calendar Card */
@@ -230,15 +227,15 @@
 }
 
 .internattendance-month-item:hover {
-  border-color: #3478f6;
-  background-color: #f0f5ff;
-  color: #3478f6;
+  border-color: #2563eb;
+  background-color: #eff6ff;
+  color: #2563eb;
 }
 
 .internattendance-month-active {
-  background-color: #edf3ff !important;
-  border-color: #d2e1ff !important;
-  color: #3478f6 !important;
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
 }
 
 .internattendance-month-dot {
@@ -250,7 +247,7 @@
 }
 
 .internattendance-month-active .internattendance-month-dot {
-  background-color: #3478f6;
+  background-color: #ffffff;
 }
 
 .internattendance-month-name {
@@ -260,7 +257,7 @@
 
 .internattendance-month-arrow {
   font-size: 16px;
-  color: #3478f6;
+  color: #ffffff;
 }
 
 /* Calendar Grid */
@@ -325,25 +322,25 @@
 }
 
 .internattendance-today {
-  border-color: #3478f6;
-  background-color: #edf3ff;
-  color: #3478f6;
+  border-color: #2563eb;
+  background-color: #eff6ff;
+  color: #2563eb;
   font-weight: 800;
 }
 
 .internattendance-selected-day {
-  border-color: #3478f6;
-  box-shadow: 0 0 0 2px rgba(52, 120, 246, 0.2);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
 }
 
 .internattendance-day-present {
-  border-color: #a4ecd0;
-  background-color: #ebfaf3;
+  border-color: #a7f3d0;
+  background-color: #ecfdf5;
 }
 
 .internattendance-day-absent {
-  border-color: #ffb8c4;
-  background-color: #fff0f2;
+  border-color: #fecaca;
+  background-color: #fef2f2;
 }
 
 .internattendance-day-indicator {
@@ -355,11 +352,11 @@
 }
 
 .internattendance-indicator-present {
-  background-color: #06b987;
+  background-color: #10b981;
 }
 
 .internattendance-indicator-absent {
-  background-color: #ff4564;
+  background-color: #ef4444;
 }
 
 .internattendance-today-dot {
@@ -369,7 +366,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background-color: #3478f6;
+  background-color: #2563eb;
 }
 
 /* Right Information Panel */
@@ -417,15 +414,15 @@
 }
 
 .internattendance-legend-present {
-  background-color: #06b987;
+  background-color: #10b981;
 }
 
 .internattendance-legend-absent {
-  background-color: #ff4564;
+  background-color: #ef4444;
 }
 
 .internattendance-legend-today {
-  background-color: #3478f6;
+  background-color: #2563eb;
 }
 
 .internattendance-legend-other {
