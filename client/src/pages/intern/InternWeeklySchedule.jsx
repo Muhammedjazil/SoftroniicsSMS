@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import './InternWeeklySchedule.css';
-import { LuUser, LuCalendar, LuDownload, LuBriefcase } from 'react-icons/lu';
+import { LuUser, LuCalendar, LuDownload, LuBriefcase, LuClock, LuUserCheck } from 'react-icons/lu';
 import { FiCalendar } from 'react-icons/fi';
 import UserService from "../../services/user-api-services/UserService";
 import Loader from "../../components/common/Loader";
@@ -135,6 +135,34 @@ const InternWeeklySchedule = () => {
     document.body.removeChild(link);
   };
 
+  const groupedByDay = useMemo(() => {
+    const dayOrder = [
+      'MONDAY',
+      'TUESDAY',
+      'WEDNESDAY',
+      'THURSDAY',
+      'FRIDAY',
+      'SATURDAY',
+      'SUNDAY',
+    ];
+    const map = new Map();
+    weeklySlots.forEach((slot) => {
+      const dayKey = String(slot.day || 'SCHEDULED').toUpperCase();
+      if (!map.has(dayKey)) {
+        map.set(dayKey, []);
+      }
+      map.get(dayKey).push(slot);
+    });
+    return Array.from(map.entries()).sort((a, b) => {
+      const idxA = dayOrder.indexOf(a[0]);
+      const idxB = dayOrder.indexOf(b[0]);
+      if (idxA === -1 && idxB === -1) return a[0].localeCompare(b[0]);
+      if (idxA === -1) return 1;
+      if (idxB === -1) return -1;
+      return idxA - idxB;
+    });
+  }, [weeklySlots]);
+
   return (
     <div className="int-sched-container">
       
@@ -197,14 +225,14 @@ const InternWeeklySchedule = () => {
 
             <div className="int-sched-stats-row">
               <div className="int-sched-stat-box">
-                <span className="int-sched-stat-num int-sched-stat-num--blue">
+                <span className="int-sched-stat-num int-sched-stat-num--orange">
                   {myBatches.length}
                 </span>
                 <span className="int-sched-stat-label">MY BATCHES</span>
               </div>
 
               <div className="int-sched-stat-box">
-                <span className="int-sched-stat-num int-sched-stat-num--green">
+                <span className="int-sched-stat-num int-sched-stat-num--orange">
                   {weeklySlots.length}
                 </span>
                 <span className="int-sched-stat-label">WEEKLY SLOTS</span>
@@ -215,7 +243,7 @@ const InternWeeklySchedule = () => {
           {/* My Batches Card */}
           <div className="int-sched-card">
             <div className="int-sched-card-header">
-              <div className="int-sched-mini-icon int-sched-mini-icon--blue">
+              <div className="int-sched-mini-icon int-sched-mini-icon--orange">
                 <LuBriefcase />
               </div>
               <h3 className="int-sched-card-title">My Batches ({myBatches.length})</h3>
@@ -240,7 +268,7 @@ const InternWeeklySchedule = () => {
         <div className="int-sched-right-col">
           <div className="int-sched-card int-sched-timeline-card">
             <div className="int-sched-card-header int-sched-card-header--bordered">
-              <div className="int-sched-mini-icon int-sched-mini-icon--green">
+              <div className="int-sched-mini-icon int-sched-mini-icon--orange">
                 <FiCalendar />
               </div>
               <h3 className="int-sched-card-title">Weekly Schedule Timeline</h3>
@@ -257,20 +285,40 @@ const InternWeeklySchedule = () => {
                 </p>
               </div>
             ) : (
-              <div className="int-sched-slots-list">
-                {weeklySlots.map((slot) => (
-                  <div key={slot.id} className="int-sched-slot-card">
-                    <div className="int-sched-slot-top">
-                      <span className="int-sched-slot-day">{slot.day}</span>
-                      <span className="int-sched-slot-time">{slot.time}</span>
+              <div className="int-sched-timeline-scroll">
+                <div className="int-sched-timeline-track">
+                  {groupedByDay.map(([dayName, slots]) => (
+                    <div key={dayName} className="int-sched-day-group">
+                      <span className="int-sched-day-dot" />
+                      <div className="int-sched-day-card">
+                        <div className="int-sched-day-header">
+                          <span className="int-sched-day-pill">{dayName}</span>
+                        </div>
+                        <div className="int-sched-day-slots">
+                          {slots.map((slot) => (
+                            <div key={slot.id} className="int-sched-slot-item">
+                              <span className="int-sched-time-pill">
+                                <LuClock size={13} />
+                                <span>{slot.time || 'Scheduled'}</span>
+                              </span>
+                              <div className="int-sched-slot-meta">
+                                {slot.subject && slot.subject !== 'Scheduled Class' && (
+                                  <span className="int-sched-slot-subject-inline">
+                                    {slot.subject}
+                                  </span>
+                                )}
+                                <span className="int-sched-slot-mentor">
+                                  <LuUserCheck size={13} />
+                                  <span>Mentor: {slot.mentor || 'Not Assigned'}</span>
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                    <div className="int-sched-slot-subject">{slot.subject}</div>
-                    <div className="int-sched-slot-footer">
-                      <span>Batch: {slot.batch}</span>
-                      <span>Mentor: {slot.mentor}</span>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
           </div>
