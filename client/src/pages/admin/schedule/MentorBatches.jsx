@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './MentorBatches.css';
-import { LuUser, LuClock, LuBriefcase, LuTag } from 'react-icons/lu';
+import { LuUser, LuClock, LuBriefcase, LuTag, LuUsers } from 'react-icons/lu';
 import { HiOutlineArrowDownTray } from 'react-icons/hi2';
 import { FiChevronDown, FiCalendar } from 'react-icons/fi';
 import AdminService from '../../../services/admin-api-services/AdminService';
@@ -8,8 +9,10 @@ import Loader from '../../../components/common/Loader';
 import { useToast } from '../../../components/common/Toast';
 
 const MentorBatches = () => {
+  const navigate = useNavigate();
   const { showToast, ToastContainer } = useToast();
   const { takebranch, takementors, takementorschedule } = AdminService();
+  const [hoveredBatchId, setHoveredBatchId] = useState(null);
 
   const [startDate, setStartDate] = useState(() => {
     const today = new Date();
@@ -24,8 +27,33 @@ const MentorBatches = () => {
   const [loadingMentors, setLoadingMentors] = useState(false);
   const [loadingSchedule, setLoadingSchedule] = useState(false);
 
+  const loggedInUser = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const isLoggedInMentor = useMemo(() => {
+    if (!loggedInUser) return false;
+    const roleName =
+      typeof loggedInUser.role === 'object'
+        ? loggedInUser.role?.role
+        : loggedInUser.role;
+    const isSuperAdmin =
+      loggedInUser.userType === 'admin' ||
+      /^super\s*admin$/i.test(roleName || '');
+    if (isSuperAdmin) return false;
+    return Boolean(loggedInUser.isMentor || /^mentor$/i.test(roleName || ''));
+  }, [loggedInUser]);
+
+  const ownMentorId = loggedInUser?._id || loggedInUser?.id || '';
+
   // 1. Load Branches on mount
   useEffect(() => {
+    if (isLoggedInMentor) return;
     const loadBranches = async () => {
       try {
         const res = await takebranch();
@@ -36,10 +64,23 @@ const MentorBatches = () => {
       }
     };
     loadBranches();
-  }, []);
+  }, [isLoggedInMentor]);
 
   // 2. Load Mentors whenever branchFilter changes
   useEffect(() => {
+    if (isLoggedInMentor && ownMentorId) {
+      setSelectedMentorId(ownMentorId);
+      setMentors([
+        {
+          _id: ownMentorId,
+          fullName: loggedInUser?.name || loggedInUser?.fullName || 'Mentor',
+          email: loggedInUser?.email || '',
+          branch: loggedInUser?.branch || null,
+        },
+      ]);
+      return;
+    }
+
     const loadMentors = async () => {
       setLoadingMentors(true);
       try {
@@ -64,7 +105,7 @@ const MentorBatches = () => {
       }
     };
     loadMentors();
-  }, [branchFilter]);
+  }, [branchFilter, isLoggedInMentor, ownMentorId, loggedInUser]);
 
   // 3. Load Selected Mentor's Assigned Batches & Weekly Schedule
   const fetchSchedule = useCallback(async () => {
@@ -169,6 +210,20 @@ const MentorBatches = () => {
     assignedBatchesCount: assignedBatches.length,
     scheduleSlotsCount: timeline.length,
   };
+  const todayWeekday = useMemo(
+    () => new Date().toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase(),
+    []
+  );
+
+  const handleInternClick = (intern, batch) => {
+    navigate(`/mentorcard/${intern.id}`, {
+      state: {
+        intern,
+        batchName: batch.name,
+        mentorId: selectedMentorId,
+      },
+    });
+  };
 
   return (
     <div className="mnt-btc-container">
@@ -181,9 +236,13 @@ const MentorBatches = () => {
             <LuUser />
           </div>
           <div>
-            <h2 className="mnt-btc-selector-title">Select Mentor Schedule</h2>
+            <h2 className="mnt-btc-selector-title">
+              {isLoggedInMentor ? 'My Batch Schedule' : 'Select Mentor Schedule'}
+            </h2>
             <p className="mnt-btc-selector-sub">
-              Choose a mentor to view assigned batches &amp; schedule
+              {isLoggedInMentor
+                ? 'View your assigned batches & weekly schedule'
+                : 'Choose a mentor to view assigned batches & schedule'}
             </p>
           </div>
         </div>
@@ -198,43 +257,47 @@ const MentorBatches = () => {
 
           <span className="mnt-btc-to-pill">To: {endDateFormatted}</span>
 
-          <div className="mnt-btc-select-wrapper">
-            <select
-              className="mnt-btc-select"
-              value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
-            >
-              <option value="All Branches">All Branches</option>
-              {branches.map((br) => (
-                <option key={br._id} value={br._id}>
-                  {br.branchName || br.name}
-                </option>
-              ))}
-            </select>
-            <FiChevronDown className="mnt-btc-select-arrow" />
-          </div>
+          {!isLoggedInMentor && (
+            <>
+              <div className="mnt-btc-select-wrapper">
+                <select
+                  className="mnt-btc-select"
+                  value={branchFilter}
+                  onChange={(e) => setBranchFilter(e.target.value)}
+                >
+                  <option value="All Branches">All Branches</option>
+                  {branches.map((br) => (
+                    <option key={br._id} value={br._id}>
+                      {br.branchName || br.name}
+                    </option>
+                  ))}
+                </select>
+                <FiChevronDown className="mnt-btc-select-arrow" />
+              </div>
 
-          <div className="mnt-btc-select-wrapper mnt-btc-select-wrapper--mentor">
-            <select
-              className="mnt-btc-select"
-              value={selectedMentorId}
-              onChange={(e) => setSelectedMentorId(e.target.value)}
-              disabled={loadingMentors || mentors.length === 0}
-            >
-              {loadingMentors ? (
-                <option value="">Loading mentors...</option>
-              ) : mentors.length === 0 ? (
-                <option value="">No mentors found</option>
-              ) : (
-                mentors.map((mentor) => (
-                  <option key={mentor._id} value={mentor._id}>
-                    {mentor.fullName}
-                  </option>
-                ))
-              )}
-            </select>
-            <FiChevronDown className="mnt-btc-select-arrow" />
-          </div>
+              <div className="mnt-btc-select-wrapper mnt-btc-select-wrapper--mentor">
+                <select
+                  className="mnt-btc-select"
+                  value={selectedMentorId}
+                  onChange={(e) => setSelectedMentorId(e.target.value)}
+                  disabled={loadingMentors || mentors.length === 0}
+                >
+                  {loadingMentors ? (
+                    <option value="">Loading mentors...</option>
+                  ) : mentors.length === 0 ? (
+                    <option value="">No mentors found</option>
+                  ) : (
+                    mentors.map((mentor) => (
+                      <option key={mentor._id} value={mentor._id}>
+                        {mentor.fullName}
+                      </option>
+                    ))
+                  )}
+                </select>
+                <FiChevronDown className="mnt-btc-select-arrow" />
+              </div>
+            </>
+          )}
 
           <button
             type="button"
@@ -312,21 +375,74 @@ const MentorBatches = () => {
               </p>
             ) : (
               <div className="mnt-btc-assigned-list">
-                {assignedBatches.map((batch) => (
-                  <div key={batch.id} className="mnt-btc-assigned-item">
-                    <div className="mnt-btc-assigned-item-top">
-                      <span className="mnt-btc-assigned-batch-name">{batch.name}</span>
-                      <div className="mnt-btc-assigned-badges">
-                        {batch.isToday && <span className="mnt-btc-today-pill">Today</span>}
-                        <span className="mnt-btc-days-pill">{batch.days}</span>
-                        <span className="mnt-btc-branch-mini-pill">{batch.branch}</span>
+                {assignedBatches.map((batch) => {
+                  const batchInterns = batch.interns || [];
+                  const isHovered = hoveredBatchId === batch.id;
+
+                  return (
+                    <div
+                      key={batch.id}
+                      className={`mnt-btc-assigned-item ${isHovered ? 'mnt-btc-assigned-item--hovered' : ''}`}
+                      onMouseEnter={() => setHoveredBatchId(batch.id)}
+                      onMouseLeave={() => setHoveredBatchId(null)}
+                    >
+                      <div className="mnt-btc-assigned-item-top">
+                        <span className="mnt-btc-assigned-batch-name">{batch.name}</span>
+                        <div className="mnt-btc-assigned-badges">
+                          {batch.isToday && <span className="mnt-btc-today-pill">Today</span>}
+                          <span className="mnt-btc-days-pill">{batch.days}</span>
+                          <span className="mnt-btc-branch-mini-pill">{batch.branch}</span>
+                        </div>
                       </div>
+                      <div className="mnt-btc-assigned-course-sub">
+                        {batch.course} &bull; {batch.branch}
+                      </div>
+
+                      {isHovered && (
+                        <div className="mnt-btc-interns-popover">
+                          <div className="mnt-btc-popover-header">
+                            <div className="mnt-btc-popover-title">
+                              <LuUsers className="mnt-btc-popover-icon" />
+                              <span>{batch.name} Interns</span>
+                            </div>
+                            <span className="mnt-btc-popover-count">{batchInterns.length}</span>
+                          </div>
+
+                          {batchInterns.length === 0 ? (
+                            <p className="mnt-btc-popover-empty">
+                              No interns assigned to this batch yet.
+                            </p>
+                          ) : (
+                            <div className="mnt-btc-popover-list">
+                              {batchInterns.map((intern, idx) => (
+                                <button
+                                  key={intern.id || idx}
+                                  type="button"
+                                  className="mnt-btc-popover-item"
+                                  title={`Go to ${intern.fullName}'s Mentor Card`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleInternClick(intern, batch);
+                                  }}
+                                >
+                                  <span className="mnt-btc-popover-num">{idx + 1}</span>
+                                  <div className="mnt-btc-popover-info">
+                                    <span className="mnt-btc-popover-name">
+                                      {intern.fullName}
+                                    </span>
+                                    <span className="mnt-btc-popover-course">
+                                      {intern.course}
+                                    </span>
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <div className="mnt-btc-assigned-course-sub">
-                      {batch.course} &bull; {batch.branch}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -365,7 +481,9 @@ const MentorBatches = () => {
                         </p>
                       </div>
                     ) : (
-                      group.entries.map((entry, idx) => (
+                      group.entries.map((entry, idx) => {
+                        const isTodayEntry = entry.day === todayWeekday;
+                        return (
                         <div
                           key={`${group.slot}_${entry.day}_${idx}`}
                           className={`mnt-btc-day-card ${
@@ -375,6 +493,9 @@ const MentorBatches = () => {
                           <div className="mnt-btc-day-card-top">
                             <div className="mnt-btc-day-left">
                               <span className="mnt-btc-day-badge">{entry.day}</span>
+                              {isTodayEntry && (
+                                <span className="mnt-btc-today-solid-pill">TODAY</span>
+                              )}
                               {entry.branch && (
                                 <span className="mnt-btc-branch-mini-pill">{entry.branch}</span>
                               )}
@@ -388,7 +509,11 @@ const MentorBatches = () => {
 
                           {entry.active ? (
                             <div className="mnt-btc-day-batch-row">
-                              <span className="mnt-btc-batch-tag">
+                              <span
+                                className={`mnt-btc-batch-tag ${
+                                  isTodayEntry ? 'mnt-btc-batch-tag--today' : ''
+                                }`}
+                              >
                                 {entry.batchName}{' '}
                                 <span className="mnt-btc-batch-tag-branch">{entry.branch}</span>
                               </span>
@@ -406,7 +531,8 @@ const MentorBatches = () => {
                             </p>
                           )}
                         </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>

@@ -1,9 +1,12 @@
 const LeaveRequest = require("../Models/leaveRequestModel");
 const Intern = require("../Models/internModel");
+const { getMentorScope } = require("../Config/mentorScope");
 
 // GET ALL LEAVE REQUESTS
 const getLeaveRequests = async (req, res) => {
   try {
+    const { isRestrictedMentor, assignedBatchIds } = await getMentorScope(req);
+
     const requests = await LeaveRequest.find({
       isDeleted: false
     })
@@ -24,6 +27,13 @@ const getLeaveRequests = async (req, res) => {
             .lean();
         }
 
+        if (isRestrictedMentor) {
+          const internBatchId = intern?.batch?._id?.toString();
+          if (!internBatchId || !assignedBatchIds.includes(internBatchId)) {
+            return null;
+          }
+        }
+
         return {
           ...request,
           intern,
@@ -40,7 +50,7 @@ const getLeaveRequests = async (req, res) => {
       })
     );
 
-    res.status(200).json(result);
+    res.status(200).json(result.filter(Boolean));
   } catch (error) {
     res.status(500).json({
       message: "Error fetching leave requests",

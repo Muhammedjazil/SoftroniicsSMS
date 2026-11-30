@@ -4,11 +4,16 @@ import { LuUser, LuX, LuSearch } from 'react-icons/lu';
 import { HiOutlineArrowDownTray, HiOutlineArrowUpTray } from 'react-icons/hi2';
 import { FiChevronDown, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import AdminService from '../../../services/admin-api-services/AdminService'; // Adjust path if needed
+import usePermission from '../../../hooks/usePermission';
 import Loader from '../../../components/common/Loader';
 import { useToast } from '../../../components/common/Toast';
 
 const SyllabusManagement = () => {
   const { showToast, ToastContainer } = useToast();
+  const { can } = usePermission();
+  const canAddModule = can('moduleManagement', 'addModule');
+  const canEditModule = can('moduleManagement', 'editModule');
+  const canDeleteModule = can('moduleManagement', 'deleteModule');
   const {
     takemodules,
     takecoursesformodules,
@@ -285,17 +290,19 @@ const SyllabusManagement = () => {
           >
             Modules List
           </button>
-          <button
-            type="button"
-            className={`syl-mgmt-tab-btn ${
-              activeTab === 'new-module' || activeTab === 'edit-module'
-                ? 'syl-mgmt-tab-btn--active'
-                : ''
-            }`}
-            onClick={handleOpenNewModule}
-          >
-            {activeTab === 'edit-module' ? 'Edit Module' : 'New Module'}
-          </button>
+          {(canAddModule || activeTab === 'edit-module') && (
+            <button
+              type="button"
+              className={`syl-mgmt-tab-btn ${
+                activeTab === 'new-module' || activeTab === 'edit-module'
+                  ? 'syl-mgmt-tab-btn--active'
+                  : ''
+              }`}
+              onClick={handleOpenNewModule}
+            >
+              {activeTab === 'edit-module' ? 'Edit Module' : 'New Module'}
+            </button>
+          )}
         </div>
 
         <button
@@ -415,20 +422,24 @@ const SyllabusManagement = () => {
                         >
                           View
                         </button>
-                        <button
-                          type="button"
-                          className="syl-mgmt-text-action syl-mgmt-text-action--edit"
-                          onClick={() => handleOpenEditModule(item)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="syl-mgmt-text-action syl-mgmt-text-action--delete"
-                          onClick={() => handleDeleteModule(item.id)}
-                        >
-                          Delete
-                        </button>
+                        {canEditModule && (
+                          <button
+                            type="button"
+                            className="syl-mgmt-text-action syl-mgmt-text-action--edit"
+                            onClick={() => handleOpenEditModule(item)}
+                          >
+                            Edit
+                          </button>
+                        )}
+                        {canDeleteModule && (
+                          <button
+                            type="button"
+                            className="syl-mgmt-text-action syl-mgmt-text-action--delete"
+                            onClick={() => handleDeleteModule(item.id)}
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}

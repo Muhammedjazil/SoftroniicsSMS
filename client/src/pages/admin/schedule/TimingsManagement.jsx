@@ -3,11 +3,16 @@ import './TimingsManagement.css';
 import { LuUser } from 'react-icons/lu';
 import { FiChevronDown, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import AdminService from "../../../services/admin-api-services/AdminService";
+import usePermission from '../../../hooks/usePermission';
 import Loader from '../../../components/common/Loader';
 import { useToast } from '../../../components/common/Toast';
 
 const TimingsManagement = () => {
   const { showToast, ToastContainer } = useToast();
+  const { can } = usePermission();
+  const canAddTiming = can('scheduleTiming', 'addTiming');
+  const canEditTiming = can('scheduleTiming', 'editTiming');
+  const canDeleteTiming = can('scheduleTiming', 'deleteTiming');
   const { takebranch, taketiming, createtiming, updatetiming, removetiming } = AdminService();
 
   const [activeTab, setActiveTab] = useState('timings'); // 'timings' | 'new-timing' | 'edit-timing'
@@ -218,17 +223,19 @@ const TimingsManagement = () => {
           >
             Timings
           </button>
-          <button
-            type="button"
-            className={`tmg-mgmt-tab-btn ${
-              activeTab === 'new-timing' || activeTab === 'edit-timing'
-                ? 'tmg-mgmt-tab-btn--active'
-                : ''
-            }`}
-            onClick={handleOpenNew}
-          >
-            {activeTab === 'edit-timing' ? 'Edit Timing' : 'New Timing'}
-          </button>
+          {(canAddTiming || activeTab === 'edit-timing') && (
+            <button
+              type="button"
+              className={`tmg-mgmt-tab-btn ${
+                activeTab === 'new-timing' || activeTab === 'edit-timing'
+                  ? 'tmg-mgmt-tab-btn--active'
+                  : ''
+              }`}
+              onClick={handleOpenNew}
+            >
+              {activeTab === 'edit-timing' ? 'Edit Timing' : 'New Timing'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -267,22 +274,26 @@ const TimingsManagement = () => {
                 {filteredTimings.map((item) => (
                   <div key={item.id} className="tmg-mgmt-timing-pill">
                     <span>{item.label}</span>
-                    <button
-                      type="button"
-                      className="tmg-mgmt-pill-edit-btn"
-                      onClick={() => handleOpenEdit(item)}
-                      title="Edit Timing"
-                    >
-                      <FiEdit2 />
-                    </button>
-                    <button
-                      type="button"
-                      className="tmg-mgmt-pill-delete-btn"
-                      onClick={() => handleDeleteTiming(item.id)}
-                      title="Delete Timing"
-                    >
-                      <FiTrash2 />
-                    </button>
+                    {canEditTiming && (
+                      <button
+                        type="button"
+                        className="tmg-mgmt-pill-edit-btn"
+                        onClick={() => handleOpenEdit(item)}
+                        title="Edit Timing"
+                      >
+                        <FiEdit2 />
+                      </button>
+                    )}
+                    {canDeleteTiming && (
+                      <button
+                        type="button"
+                        className="tmg-mgmt-pill-delete-btn"
+                        onClick={() => handleDeleteTiming(item.id)}
+                        title="Delete Timing"
+                      >
+                        <FiTrash2 />
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

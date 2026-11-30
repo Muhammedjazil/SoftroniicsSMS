@@ -4,11 +4,16 @@ import { LuUser, LuSearch } from 'react-icons/lu';
 import { HiOutlineArrowDownTray } from 'react-icons/hi2';
 import { FiChevronDown, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import AdminService from '../../../services/admin-api-services/AdminService'; // Adjust path if needed
+import usePermission from '../../../hooks/usePermission';
 import Loader from '../../../components/common/Loader';
 import { useToast } from '../../../components/common/Toast';
 
 const TopicManagement = () => {
   const { showToast, ToastContainer } = useToast();
+  const { can } = usePermission();
+  const canAddTopic = can('topicManagement', 'addTopic');
+  const canEditTopic = can('topicManagement', 'editTopic');
+  const canDeleteTopic = can('topicManagement', 'deleteTopic');
   const {
     taketopics,
     takemodules,
@@ -228,17 +233,19 @@ const TopicManagement = () => {
           >
             Topics List
           </button>
-          <button
-            type="button"
-            className={`tpc-mgmt-tab-btn ${
-              activeTab === 'new-topic' || activeTab === 'edit-topic'
-                ? 'tpc-mgmt-tab-btn--active'
-                : ''
-            }`}
-            onClick={handleOpenNewTopic}
-          >
-            {activeTab === 'edit-topic' ? 'Edit Topic' : 'New Topic'}
-          </button>
+          {(canAddTopic || activeTab === 'edit-topic') && (
+            <button
+              type="button"
+              className={`tpc-mgmt-tab-btn ${
+                activeTab === 'new-topic' || activeTab === 'edit-topic'
+                  ? 'tpc-mgmt-tab-btn--active'
+                  : ''
+              }`}
+              onClick={handleOpenNewTopic}
+            >
+              {activeTab === 'edit-topic' ? 'Edit Topic' : 'New Topic'}
+            </button>
+          )}
         </div>
 
         <button
@@ -340,20 +347,24 @@ const TopicManagement = () => {
                         >
                           View
                         </button>
-                        <button
-                          type="button"
-                          className="tpc-mgmt-text-action tpc-mgmt-text-action--edit"
-                          onClick={() => handleOpenEditTopic(item)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="tpc-mgmt-text-action tpc-mgmt-text-action--delete"
-                          onClick={() => handleDeleteTopic(item.id)}
-                        >
-                          Delete
-                        </button>
+                        {canEditTopic && (
+                          <button
+                            type="button"
+                            className="tpc-mgmt-text-action tpc-mgmt-text-action--edit"
+                            onClick={() => handleOpenEditTopic(item)}
+                          >
+                            Edit
+                          </button>
+                        )}
+                        {canDeleteTopic && (
+                          <button
+                            type="button"
+                            className="tpc-mgmt-text-action tpc-mgmt-text-action--delete"
+                            onClick={() => handleDeleteTopic(item.id)}
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}

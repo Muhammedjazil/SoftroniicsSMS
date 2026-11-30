@@ -4,11 +4,16 @@ import { LuSearch, LuX } from 'react-icons/lu';
 import { HiOutlineArrowDownTray, HiOutlineArrowUpTray } from 'react-icons/hi2';
 import { FiChevronDown, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import AdminService from '../../../services/admin-api-services/AdminService';
+import usePermission from '../../../hooks/usePermission';
 import Loader from '../../../components/common/Loader';
 import { useToast } from '../../../components/common/Toast';
 
 const CourseManagement = () => {
   const { showToast, ToastContainer } = useToast();
+  const { can } = usePermission();
+  const canAddCourse = can('courseManagement', 'addCourse');
+  const canEditCourse = can('courseManagement', 'editCourse');
+  const canDeleteCourse = can('courseManagement', 'deleteCourse');
   const {
     takecourses,
     takecategories,
@@ -381,17 +386,19 @@ const CourseManagement = () => {
           >
             Courses List
           </button>
-          <button
-            type="button"
-            className={`crs-mgmt-tab-btn ${
-              activeTab === 'new-course' || activeTab === 'edit-course'
-                ? 'crs-mgmt-tab-btn--active'
-                : ''
-            }`}
-            onClick={handleOpenNewCourse}
-          >
-            {activeTab === 'edit-course' ? 'Edit Course' : 'New Course'}
-          </button>
+          {(canAddCourse || activeTab === 'edit-course') && (
+            <button
+              type="button"
+              className={`crs-mgmt-tab-btn ${
+                activeTab === 'new-course' || activeTab === 'edit-course'
+                  ? 'crs-mgmt-tab-btn--active'
+                  : ''
+              }`}
+              onClick={handleOpenNewCourse}
+            >
+              {activeTab === 'edit-course' ? 'Edit Course' : 'New Course'}
+            </button>
+          )}
         </div>
 
         <button
@@ -534,20 +541,24 @@ const CourseManagement = () => {
                         >
                           View
                         </button>
-                        <button
-                          type="button"
-                          className="crs-mgmt-text-action crs-mgmt-text-action--edit"
-                          onClick={() => handleOpenEditCourse(item)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="crs-mgmt-text-action crs-mgmt-text-action--delete"
-                          onClick={() => handleDeleteCourse(item.id)}
-                        >
-                          Delete
-                        </button>
+                        {canEditCourse && (
+                          <button
+                            type="button"
+                            className="crs-mgmt-text-action crs-mgmt-text-action--edit"
+                            onClick={() => handleOpenEditCourse(item)}
+                          >
+                            Edit
+                          </button>
+                        )}
+                        {canDeleteCourse && (
+                          <button
+                            type="button"
+                            className="crs-mgmt-text-action crs-mgmt-text-action--delete"
+                            onClick={() => handleDeleteCourse(item.id)}
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}

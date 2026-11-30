@@ -1,6 +1,7 @@
 
 const mongoose = require("mongoose");
 const { deleteFromCloudinary } = require("../Config/cloudinary");
+const { getMentorScope } = require("../Config/mentorScope");
 
 const Material = require("../Models/materialModel");
 const Branch = require("../Models/branchModel");
@@ -114,18 +115,42 @@ const getAudienceIds = async ({
 // Dropdown data
 exports.getMaterialDropdowns = async (req, res) => {
   try {
-    const [branches, batches, categories, courses, interns, mentors] =
-      await Promise.all([
-        Branch.find({ isDeleted: false }),
-        Batch.find({ isDeleted: false }),
-        Category.find({ isDeleted: false }),
-        Course.find({ isDeleted: false }),
-        Intern.find({
+    const { isRestrictedMentor, mentorId, assignedBatchIds, assignedBranchIds } =
+      await getMentorScope(req);
+
+    const branchFilter = isRestrictedMentor
+      ? { isDeleted: false, _id: { $in: assignedBranchIds } }
+      : { isDeleted: false };
+
+    const batchFilter = isRestrictedMentor
+      ? { isDeleted: false, _id: { $in: assignedBatchIds } }
+      : { isDeleted: false };
+
+    const internFilter = isRestrictedMentor
+      ? {
           role: "Intern",
           isActive: true,
           isDeleted: false,
-        }),
-        Staff.find({ isDeleted: false }),
+          batch: { $in: assignedBatchIds },
+        }
+      : {
+          role: "Intern",
+          isActive: true,
+          isDeleted: false,
+        };
+
+    const staffFilter = isRestrictedMentor
+      ? { isDeleted: false, _id: mentorId }
+      : { isDeleted: false };
+
+    const [branches, batches, categories, courses, interns, mentors] =
+      await Promise.all([
+        Branch.find(branchFilter),
+        Batch.find(batchFilter),
+        Category.find({ isDeleted: false }),
+        Course.find({ isDeleted: false }),
+        Intern.find(internFilter),
+        Staff.find(staffFilter),
       ]);
 
     res.status(200).json({
@@ -288,8 +313,14 @@ exports.createMaterial = async (req, res) => {
 // Get all materials for admin
 exports.getMaterials = async (req, res) => {
   try {
+    const { isRestrictedMentor, mentorId } = await getMentorScope(req);
+
+    const filter = isRestrictedMentor
+      ? { isDeleted: false, mentor: mentorId }
+      : { isDeleted: false };
+
     const materials = await populateMaterial(
-      Material.find({ isDeleted: false }).sort({ createdAt: -1 })
+      Material.find(filter).sort({ createdAt: -1 })
     );
 
     res.status(200).json({

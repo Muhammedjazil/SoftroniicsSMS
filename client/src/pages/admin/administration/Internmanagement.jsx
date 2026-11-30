@@ -18,6 +18,7 @@ import {
 
 import "./internmanagement.css";
 import AdminService from "../../../services/admin-api-services/AdminService";
+import usePermission from "../../../hooks/usePermission";
 import Loader from "../../../components/common/Loader";
 import { useToast } from "../../../components/common/Toast";
 // =====================================
@@ -201,6 +202,10 @@ const SelectField = ({
 
 export const Internmanagement = () => {
   const { showToast, ToastContainer } = useToast();
+  const { user, isMentor, can } = usePermission();
+  const canAddStudent = can("studentManagement", "addStudent");
+  const canEditStudent = can("studentManagement", "editStudent");
+  const canDeleteStudent = can("studentManagement", "deleteStudent");
   const [loading, setLoading] = useState(false);
 
   const { takebranch, getallstaff, takebatches, takecourses, createintern, getallinterns, updateintern, handledeleteintern } = AdminService()
@@ -227,6 +232,7 @@ export const Internmanagement = () => {
   const [roles, setRoules] = useState([])
   const [course, setCourse] = useState([])
   const [batches, setBatches] = useState([]);
+  const [mentorBatches, setMentorBatches] = useState([]);
   const [batchLoading, setBatchLoading] = useState(false);
   // =====================================
   // SAVE TO LOCAL STORAGE
@@ -236,8 +242,25 @@ export const Internmanagement = () => {
     let response = await takebranch()
     setBranch(response)
     console.log(response);
-
   }
+
+  useEffect(() => {
+    if (!isMentor) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await takebatches();
+        if (cancelled) return;
+        const list = Array.isArray(res) ? res : res?.batches || res?.data?.batches || [];
+        setMentorBatches(list);
+      } catch (err) {
+        console.error("Mentor batches fetch error:", err?.message);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isMentor]);
 
   const handleallstaff = async () => {
     let response = await getallstaff();
@@ -381,6 +404,10 @@ export const Internmanagement = () => {
   // =====================================
 
   const openNewStudent = () => {
+    if (!canAddStudent) {
+      showToast("You do not have permission to add students.", "error");
+      return;
+    }
     setFormData({ ...initialForm });
     setEditingId(null);
     setShowPassword(false);
@@ -580,6 +607,10 @@ export const Internmanagement = () => {
   // =====================================
 
   const handleEdit = (student) => {
+    if (!canEditStudent) {
+      showToast("You do not have permission to edit students.", "error");
+      return;
+    }
     setFormData({
       ...initialForm,
       ...student,
@@ -603,6 +634,10 @@ export const Internmanagement = () => {
   // =====================================
 
   const handleDelete = async (id) => {
+    if (!canDeleteStudent) {
+      showToast("You do not have permission to delete students.", "error");
+      return;
+    }
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this student?"
     );
@@ -745,13 +780,15 @@ export const Internmanagement = () => {
             Students List
           </button>
 
-          <button
-            type="button"
-            className={`syl-mgmt-tab-btn ${activeTab === "new" ? "syl-mgmt-tab-btn--active" : ""}`}
-            onClick={openNewStudent}
-          >
-            {editingId ? "Edit Student" : "New Student"}
-          </button>
+          {(canAddStudent || editingId) && (
+            <button
+              type="button"
+              className={`syl-mgmt-tab-btn ${activeTab === "new" ? "syl-mgmt-tab-btn--active" : ""}`}
+              onClick={openNewStudent}
+            >
+              {editingId ? "Edit Student" : "New Student"}
+            </button>
+          )}
         </div>
 
         {activeTab === "list" && (
@@ -801,37 +838,69 @@ export const Internmanagement = () => {
                   <FiChevronDown className="syl-mgmt-select-arrow" />
                 </div>
 
-                <div className="syl-mgmt-filter-select-wrapper" style={{ width: "150px" }}>
-                  <select
-                    className="syl-mgmt-filter-select"
-                    value={branchFilter}
-                    onChange={(e) => setBranchFilter(e.target.value)}
-                  >
-                    <option value="All">All Branches</option>
-                    {[...new Set(students.map((s) => s.branch).filter(Boolean))].map((branch) => (
-                      <option key={branch} value={branch}>
-                        {branch}
-                      </option>
-                    ))}
-                  </select>
-                  <FiChevronDown className="syl-mgmt-select-arrow" />
-                </div>
+                {(() => {
+                  const branchOptions = isMentor
+                    ? Array.from(
+                        new Set([
+                          ...(Array.isArray(branch)
+                            ? branch.map((b) => b?.branchName || b?.name).filter(Boolean)
+                            : []),
+                          ...students.map((s) => s.branch).filter(Boolean),
+                        ])
+                      )
+                    : [...new Set(students.map((s) => s.branch).filter(Boolean))];
 
-                <div className="syl-mgmt-filter-select-wrapper" style={{ width: "140px" }}>
-                  <select
-                    className="syl-mgmt-filter-select"
-                    value={batchFilter}
-                    onChange={(e) => setBatchFilter(e.target.value)}
-                  >
-                    <option value="All">All Batches</option>
-                    {[...new Set(students.map((s) => s.batch).filter(Boolean))].map((batch) => (
-                      <option key={batch} value={batch}>
-                        {batch}
-                      </option>
-                    ))}
-                  </select>
-                  <FiChevronDown className="syl-mgmt-select-arrow" />
-                </div>
+                  const batchOptions = isMentor
+                    ? Array.from(
+                        new Set([
+                          ...(Array.isArray(mentorBatches)
+                            ? mentorBatches.map((b) => b?.batchName || b?.name).filter(Boolean)
+                            : []),
+                          ...students.map((s) => s.batch).filter(Boolean),
+                        ])
+                      )
+                    : [...new Set(students.map((s) => s.batch).filter(Boolean))];
+
+                  return (
+                    <>
+                      {(!isMentor || branchOptions.length > 1) && (
+                        <div className="syl-mgmt-filter-select-wrapper" style={{ width: "150px" }}>
+                          <select
+                            className="syl-mgmt-filter-select"
+                            value={branchFilter}
+                            onChange={(e) => setBranchFilter(e.target.value)}
+                          >
+                            <option value="All">All Branches</option>
+                            {branchOptions.map((br) => (
+                              <option key={br} value={br}>
+                                {br}
+                              </option>
+                            ))}
+                          </select>
+                          <FiChevronDown className="syl-mgmt-select-arrow" />
+                        </div>
+                      )}
+
+                      {(!isMentor || batchOptions.length > 1) && (
+                        <div className="syl-mgmt-filter-select-wrapper" style={{ width: "140px" }}>
+                          <select
+                            className="syl-mgmt-filter-select"
+                            value={batchFilter}
+                            onChange={(e) => setBatchFilter(e.target.value)}
+                          >
+                            <option value="All">All Batches</option>
+                            {batchOptions.map((bt) => (
+                              <option key={bt} value={bt}>
+                                {bt}
+                              </option>
+                            ))}
+                          </select>
+                          <FiChevronDown className="syl-mgmt-select-arrow" />
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
 
@@ -936,21 +1005,25 @@ export const Internmanagement = () => {
                             View
                           </button>
 
-                          <button
-                            type="button"
-                            className="syl-mgmt-text-action syl-mgmt-text-action--edit"
-                            onClick={() => handleEdit(student)}
-                          >
-                            Edit
-                          </button>
+                          {canEditStudent && (
+                            <button
+                              type="button"
+                              className="syl-mgmt-text-action syl-mgmt-text-action--edit"
+                              onClick={() => handleEdit(student)}
+                            >
+                              Edit
+                            </button>
+                          )}
 
-                          <button
-                            type="button"
-                            className="syl-mgmt-text-action syl-mgmt-text-action--delete"
-                            onClick={() => handleDelete(student.id)}
-                          >
-                            Delete
-                          </button>
+                          {canDeleteStudent && (
+                            <button
+                              type="button"
+                              className="syl-mgmt-text-action syl-mgmt-text-action--delete"
+                              onClick={() => handleDelete(student.id)}
+                            >
+                              Delete
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -1560,23 +1633,27 @@ export const Internmanagement = () => {
 
             </div>
 
-            <div className="intern-modal-buttons">
+            {(canEditStudent || canDeleteStudent) && (
+              <div className="intern-modal-buttons">
+                {canEditStudent && (
+                  <button
+                    type="button"
+                    onClick={() => handleEdit(selectedStudent)}
+                  >
+                    <FiEdit /> Edit
+                  </button>
+                )}
 
-              <button
-                type="button"
-                onClick={() => handleEdit(selectedStudent)}
-              >
-                <FiEdit /> Edit
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDelete(selectedStudent.id)}
-              >
-                <FiTrash2 /> Delete
-              </button>
-
-            </div>
+                {canDeleteStudent && (
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(selectedStudent.id)}
+                  >
+                    <FiTrash2 /> Delete
+                  </button>
+                )}
+              </div>
+            )}
 
           </div>
 

@@ -4,11 +4,16 @@ import { LuSearch, LuX } from 'react-icons/lu';
 import { HiOutlineArrowDownTray } from 'react-icons/hi2';
 import { FiChevronDown, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import AdminService from '../../../services/admin-api-services/AdminService';
+import usePermission from '../../../hooks/usePermission';
 import Loader from '../../../components/common/Loader';
 import { useToast } from '../../../components/common/Toast';
 
 const BatchManagement = () => {
   const { showToast, ToastContainer } = useToast();
+  const { isMentor, can } = usePermission();
+  const canAddBatch = can('batchManagement', 'addBatch');
+  const canEditBatch = can('batchManagement', 'editBatch');
+  const canDeleteBatch = can('batchManagement', 'deleteBatch');
   const {
     takebatches,
     takebranch,
@@ -383,17 +388,19 @@ const BatchManagement = () => {
           >
             Batches
           </button>
-          <button
-            type="button"
-            className={`btc-mgmt-tab-btn ${
-              activeTab === 'add-batch' || activeTab === 'edit-batch'
-                ? 'btc-mgmt-tab-btn--active'
-                : ''
-            }`}
-            onClick={handleOpenAddBatch}
-          >
-            {activeTab === 'edit-batch' ? 'Edit Batch' : 'New Batch'}
-          </button>
+          {(canAddBatch || activeTab === 'edit-batch') && (
+            <button
+              type="button"
+              className={`btc-mgmt-tab-btn ${
+                activeTab === 'add-batch' || activeTab === 'edit-batch'
+                  ? 'btc-mgmt-tab-btn--active'
+                  : ''
+              }`}
+              onClick={handleOpenAddBatch}
+            >
+              {activeTab === 'edit-batch' ? 'Edit Batch' : 'New Batch'}
+            </button>
+          )}
         </div>
 
         <button
@@ -438,21 +445,23 @@ const BatchManagement = () => {
                 <FiChevronDown className="btc-mgmt-select-arrow" />
               </div>
 
-              <div className="btc-mgmt-filter-select-wrapper">
-                <select
-                  className="btc-mgmt-filter-select"
-                  value={branchFilter}
-                  onChange={(e) => setBranchFilter(e.target.value)}
-                >
-                  <option value="All Branches">All Branches</option>
-                  {branches.map((br) => (
-                    <option key={br._id} value={br._id}>
-                      {br.branchName || br.name}
-                    </option>
-                  ))}
-                </select>
-                <FiChevronDown className="btc-mgmt-select-arrow" />
-              </div>
+              {(!isMentor || branches.length > 1) && (
+                <div className="btc-mgmt-filter-select-wrapper">
+                  <select
+                    className="btc-mgmt-filter-select"
+                    value={branchFilter}
+                    onChange={(e) => setBranchFilter(e.target.value)}
+                  >
+                    <option value="All Branches">All Branches</option>
+                    {branches.map((br) => (
+                      <option key={br._id} value={br._id}>
+                        {br.branchName || br.name}
+                      </option>
+                    ))}
+                  </select>
+                  <FiChevronDown className="btc-mgmt-select-arrow" />
+                </div>
+              )}
             </div>
 
             {loading ? (
@@ -532,20 +541,24 @@ const BatchManagement = () => {
                           >
                             View
                           </button>
-                          <button
-                            type="button"
-                            className="btc-mgmt-text-action btc-mgmt-text-action--edit"
-                            onClick={() => handleOpenEditBatch(item)}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="btc-mgmt-text-action btc-mgmt-text-action--delete"
-                            onClick={() => handleDeleteBatch(item.id)}
-                          >
-                            Delete
-                          </button>
+                          {canEditBatch && (
+                            <button
+                              type="button"
+                              className="btc-mgmt-text-action btc-mgmt-text-action--edit"
+                              onClick={() => handleOpenEditBatch(item)}
+                            >
+                              Edit
+                            </button>
+                          )}
+                          {canDeleteBatch && (
+                            <button
+                              type="button"
+                              className="btc-mgmt-text-action btc-mgmt-text-action--delete"
+                              onClick={() => handleDeleteBatch(item.id)}
+                            >
+                              Delete
+                            </button>
+                          )}
                         </div>
                       </div>
                     );

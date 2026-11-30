@@ -5,14 +5,19 @@ const Task = require("../Models/taskModel");
 const TaskSubmission = require("../Models/taskSubmissionModel");
 
 const Intern = require("../Models/internModel");
+const { getMentorScope } = require("../Config/mentorScope");
 
 // GET MODULE NAMES FROM EXISTING TASKS
 exports.getEvaluationModules = async (req, res) => {
   try {
-    const modules = await Task.distinct("module", {
+    const { isRestrictedMentor, mentorId } = await getMentorScope(req);
+    const taskFilter = {
       isActive: true,
-      isDeleted: false
-    });
+      isDeleted: false,
+      ...(isRestrictedMentor ? { assignedMentor: mentorId } : {}),
+    };
+
+    const modules = await Task.distinct("module", taskFilter);
 
     return res.status(200).json({
       message: "Modules fetched successfully",
@@ -32,10 +37,12 @@ exports.getEvaluationModules = async (req, res) => {
 exports.getEvaluationTasks = async (req, res) => {
   try {
     const { module } = req.query;
+    const { isRestrictedMentor, mentorId } = await getMentorScope(req);
 
     const filter = {
       isActive: true,
-      isDeleted: false
+      isDeleted: false,
+      ...(isRestrictedMentor ? { assignedMentor: mentorId } : {}),
     };
 
     if (module && module !== "all") {

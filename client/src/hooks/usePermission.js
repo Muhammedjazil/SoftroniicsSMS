@@ -18,6 +18,16 @@ export const isSuperAdminUser = (user) => {
   );
 };
 
+export const isMentorUser = (user) => {
+  if (!user || isSuperAdminUser(user)) return false;
+  const roleName =
+    typeof user.role === "object" ? user.role?.role : user.role;
+  return Boolean(
+    user.isMentor ||
+      (typeof roleName === "string" && /^mentor$/i.test(roleName))
+  );
+};
+
 export const checkUserPermission = (user, moduleKey, actionKey) => {
   if (!user) return false;
   if (isSuperAdminUser(user)) return true;
@@ -34,6 +44,7 @@ const usePermission = () => {
   return {
     user,
     isAdmin: isSuperAdminUser(user),
+    isMentor: isMentorUser(user),
     can,
   };
 };

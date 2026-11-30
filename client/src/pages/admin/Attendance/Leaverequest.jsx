@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import AdminService from "../../../services/admin-api-services/AdminService";
+import usePermission from "../../../hooks/usePermission";
 import Loader from "../../../components/common/Loader";
 import { useToast } from "../../../components/common/Toast";
 
@@ -18,6 +19,8 @@ import "./Leaverequest.css";
 const Leaverequest = () => {
   const { getLeaveRequests, updateLeaveRequestStatus } = AdminService();
   const { showToast, ToastContainer } = useToast();
+  const { isMentor, can } = usePermission();
+  const canEditLeave = can("leaveManagement", "editLeave");
 
   const [leaverequestLoading, setLeaverequestLoading] = useState(false);
   const [statusUpdatingId, setStatusUpdatingId] = useState(null);
@@ -318,21 +321,23 @@ const Leaverequest = () => {
             />
           </div>
 
-          <select
-            id="leaverequest-branch"
-            value={leaverequestBranch}
-            onChange={(e) => {
-              setLeaverequestBranch(e.target.value);
-              leaverequestResetPage();
-            }}
-          >
-            <option value="All Branches">All Branches</option>
-            {branchOptions.map((branch) => (
-              <option key={branch} value={branch}>
-                {branch}
-              </option>
-            ))}
-          </select>
+          {(!isMentor || branchOptions.length > 1) && (
+            <select
+              id="leaverequest-branch"
+              value={leaverequestBranch}
+              onChange={(e) => {
+                setLeaverequestBranch(e.target.value);
+                leaverequestResetPage();
+              }}
+            >
+              <option value="All Branches">All Branches</option>
+              {branchOptions.map((branch) => (
+                <option key={branch} value={branch}>
+                  {branch}
+                </option>
+              ))}
+            </select>
+          )}
 
           <input
             id="leaverequest-date"
@@ -462,33 +467,37 @@ const Leaverequest = () => {
                               <span>View</span>
                             </button>
 
-                            <button
-                              type="button"
-                              className="lr-action-btn lr-action-approve"
-                              disabled={
-                                isUpdating || item.status === "APPROVED"
-                              }
-                              onClick={() =>
-                                handleStatusChange(item.id, "APPROVED")
-                              }
-                            >
-                              <MdCheck />
-                              <span>Approve</span>
-                            </button>
+                            {canEditLeave && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="lr-action-btn lr-action-approve"
+                                  disabled={
+                                    isUpdating || item.status === "APPROVED"
+                                  }
+                                  onClick={() =>
+                                    handleStatusChange(item.id, "APPROVED")
+                                  }
+                                >
+                                  <MdCheck />
+                                  <span>Approve</span>
+                                </button>
 
-                            <button
-                              type="button"
-                              className="lr-action-btn lr-action-reject"
-                              disabled={
-                                isUpdating || item.status === "REJECTED"
-                              }
-                              onClick={() =>
-                                handleStatusChange(item.id, "REJECTED")
-                              }
-                            >
-                              <MdClose />
-                              <span>Reject</span>
-                            </button>
+                                <button
+                                  type="button"
+                                  className="lr-action-btn lr-action-reject"
+                                  disabled={
+                                    isUpdating || item.status === "REJECTED"
+                                  }
+                                  onClick={() =>
+                                    handleStatusChange(item.id, "REJECTED")
+                                  }
+                                >
+                                  <MdClose />
+                                  <span>Reject</span>
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -650,33 +659,37 @@ const Leaverequest = () => {
             </div>
 
             <div className="lr-modal-footer">
-              <button
-                type="button"
-                className="lr-modal-btn lr-modal-btn-approve"
-                disabled={
-                  statusUpdatingId === selectedRequest.id ||
-                  selectedRequest.status === "APPROVED"
-                }
-                onClick={() =>
-                  handleStatusChange(selectedRequest.id, "APPROVED")
-                }
-              >
-                Approve
-              </button>
+              {canEditLeave && (
+                <>
+                  <button
+                    type="button"
+                    className="lr-modal-btn lr-modal-btn-approve"
+                    disabled={
+                      statusUpdatingId === selectedRequest.id ||
+                      selectedRequest.status === "APPROVED"
+                    }
+                    onClick={() =>
+                      handleStatusChange(selectedRequest.id, "APPROVED")
+                    }
+                  >
+                    Approve
+                  </button>
 
-              <button
-                type="button"
-                className="lr-modal-btn lr-modal-btn-reject"
-                disabled={
-                  statusUpdatingId === selectedRequest.id ||
-                  selectedRequest.status === "REJECTED"
-                }
-                onClick={() =>
-                  handleStatusChange(selectedRequest.id, "REJECTED")
-                }
-              >
-                Reject
-              </button>
+                  <button
+                    type="button"
+                    className="lr-modal-btn lr-modal-btn-reject"
+                    disabled={
+                      statusUpdatingId === selectedRequest.id ||
+                      selectedRequest.status === "REJECTED"
+                    }
+                    onClick={() =>
+                      handleStatusChange(selectedRequest.id, "REJECTED")
+                    }
+                  >
+                    Reject
+                  </button>
+                </>
+              )}
 
               <button
                 type="button"

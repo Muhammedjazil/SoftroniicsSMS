@@ -3,12 +3,13 @@ const express = require("express");
 const router = express.Router();
 
 const notificationController = require("../Controllers/notificationController");
-const { checkAuth } = require("../Middleware/checkAuth");
+const { checkAuth, checkPermission } = require("../Middleware/checkAuth");
 
 // Dropdown data
 router.get(
   "/dropdowns",
   checkAuth,
+  checkPermission("notificationManagement", "viewNotification"),
   notificationController.getNotificationDropdowns
 );
 
@@ -16,6 +17,7 @@ router.get(
 router.get(
   "/",
   checkAuth,
+  checkPermission("notificationManagement", "viewNotification"),
   notificationController.getNotifications
 );
 
@@ -23,6 +25,7 @@ router.get(
 router.post(
   "/",
   checkAuth,
+  checkPermission("notificationManagement", "addNotification"),
   notificationController.createNotification
 );
 
@@ -32,6 +35,7 @@ router.get("/my-notifications",checkAuth,notificationController.getMyNotificatio
 router.get(
   "/:id",
   checkAuth,
+  checkPermission("notificationManagement", "viewNotification"),
   notificationController.getNotificationById
 );
 
@@ -39,6 +43,7 @@ router.get(
 router.put(
   "/:id",
   checkAuth,
+  checkPermission("notificationManagement", "editNotification"),
   notificationController.updateNotification
 );
 
@@ -46,6 +51,7 @@ router.put(
 router.delete(
   "/:id",
   checkAuth,
+  checkPermission("notificationManagement", "deleteNotification"),
   notificationController.deleteNotification
 );
 

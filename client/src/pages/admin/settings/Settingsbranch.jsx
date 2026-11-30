@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import AdminService from "../../../services/admin-api-services/AdminService";
+import usePermission from "../../../hooks/usePermission";
 import Loader from "../../../components/common/Loader";
 import { useToast } from "../../../components/common/Toast";
 import "./settingsbranch.css";
@@ -13,6 +14,10 @@ import { LuSearch } from "react-icons/lu";
 
 export const Branch = () => {
   const { showToast, ToastContainer } = useToast();
+  const { can } = usePermission();
+  const canAddBranch = can("branchManagement", "addBranch");
+  const canEditBranch = can("branchManagement", "editBranch");
+  const canDeleteBranch = can("branchManagement", "deleteBranch");
 
   const {
     takebranch,
@@ -274,13 +279,15 @@ export const Branch = () => {
             Branch&apos;s
           </button>
 
-          <button
-            type="button"
-            className={isactive === "Newbranch" ? "branchon" : "branchoff"}
-            onClick={handlenew}
-          >
-            New Branch
-          </button>
+          {(canAddBranch || isactive === "Newbranch" || isactive === "Editbranch") && (
+            <button
+              type="button"
+              className={isactive === "Newbranch" ? "branchon" : "branchoff"}
+              onClick={handlenew}
+            >
+              New Branch
+            </button>
+          )}
         </div>
 
         {isactive === "Branch" && (
@@ -362,20 +369,24 @@ export const Branch = () => {
                               >
                                 View
                               </button>
-                              <button
-                                type="button"
-                                className="branch-text-action branch-text-action--edit"
-                                onClick={() => handleedit(value._id)}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                className="branch-text-action branch-text-action--delete"
-                                onClick={() => handleDelete(value._id)}
-                              >
-                                Delete
-                              </button>
+                              {canEditBranch && (
+                                <button
+                                  type="button"
+                                  className="branch-text-action branch-text-action--edit"
+                                  onClick={() => handleedit(value._id)}
+                                >
+                                  Edit
+                                </button>
+                              )}
+                              {canDeleteBranch && (
+                                <button
+                                  type="button"
+                                  className="branch-text-action branch-text-action--delete"
+                                  onClick={() => handleDelete(value._id)}
+                                >
+                                  Delete
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
