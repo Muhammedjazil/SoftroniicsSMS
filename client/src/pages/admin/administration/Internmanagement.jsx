@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
   FiUser,
@@ -201,6 +202,7 @@ const SelectField = ({
 // =====================================
 
 export const Internmanagement = () => {
+  const navigate = useNavigate();
   const { showToast, ToastContainer } = useToast();
   const { user, isMentor, can } = usePermission();
   const canAddStudent = can("studentManagement", "addStudent");
@@ -790,17 +792,6 @@ export const Internmanagement = () => {
             </button>
           )}
         </div>
-
-        {activeTab === "list" && (
-          <button
-            type="button"
-            className="syl-mgmt-export-btn"
-            onClick={handleExport}
-          >
-            <FiDownload className="syl-mgmt-export-icon" />
-            <span>Export</span>
-          </button>
-        )}
       </div>
 
       {/* Main White Card Panel */}
@@ -901,6 +892,15 @@ export const Internmanagement = () => {
                     </>
                   );
                 })()}
+
+                <button
+                  type="button"
+                  className="syl-mgmt-export-btn"
+                  onClick={handleExport}
+                >
+                  <FiDownload className="syl-mgmt-export-icon" />
+                  <span>Export</span>
+                </button>
               </div>
             </div>
 
@@ -914,63 +914,61 @@ export const Internmanagement = () => {
             ) : (
               <div className="syl-mgmt-table-wrapper">
                 {/* TABLE HEADER */}
-<div
-  className="syl-mgmt-table-header-row"
-  style={{ gridTemplateColumns: "45px 1.2fr 1.45fr 1.85fr 1fr 0.9fr 0.9fr 1.2fr" }}
->
-  <div className="syl-mgmt-th">#</div>
-  <div className="syl-mgmt-th">INTERN ID</div>
-  <div className="syl-mgmt-th">STUDENT NAME</div>
-  <div className="syl-mgmt-th syl-mgmt-th-center">
-    COURSE
-  </div>
-  <div className="syl-mgmt-th">BRANCH</div>
-  <div className="syl-mgmt-th syl-mgmt-th-center">BATCH</div>
-  <div className="syl-mgmt-th syl-mgmt-th-center">STATUS</div>
-  <div className="syl-mgmt-th syl-mgmt-th-center">ACTIONS</div>
-</div>
+                <div
+                  className="syl-mgmt-table-header-row"
+                  style={{ gridTemplateColumns: "1.9fr 1.9fr 0.9fr 0.8fr 0.9fr 1fr 1.15fr" }}
+                >
+                  <div className="syl-mgmt-th">NAME</div>
+                  <div className="syl-mgmt-th">COURSE</div>
+                  <div className="syl-mgmt-th">BRANCH</div>
+                  <div className="syl-mgmt-th syl-mgmt-th-center">BATCH</div>
+                  <div className="syl-mgmt-th syl-mgmt-th-center">STATUS</div>
+                  <div className="syl-mgmt-th syl-mgmt-th-center">MENTOR CARD</div>
+                  <div className="syl-mgmt-th syl-mgmt-th-center">ACTIONS</div>
+                </div>
 
                 <div className="syl-mgmt-table-body">
-                  {currentStudents.map((student, index) => {
+                  {currentStudents.map((student) => {
                     const initial = (student.fullName || "S").charAt(0).toUpperCase();
 
                     return (
-                     <div
-  key={student.id}
-  className="syl-mgmt-table-row"
-  style={{ gridTemplateColumns: "45px 1.2fr 1.45fr 1.85fr 1fr 0.9fr 0.9fr 1.2fr" }}
->
-  <div className="syl-mgmt-td">{startIndex + index + 1}</div>
+                      <div
+                        key={student.id}
+                        className="syl-mgmt-table-row"
+                        style={{ gridTemplateColumns: "1.9fr 1.9fr 0.9fr 0.8fr 0.9fr 1fr 1.15fr" }}
+                      >
+                        <div className="syl-mgmt-td">
+                          <div className="syl-mgmt-module-cell">
+                            <span className="syl-mgmt-module-avatar">{initial}</span>
+                            <div>
+                              <div className="syl-mgmt-module-name-text">{student.fullName}</div>
+                              <span style={{ fontSize: "12px", color: "#6b7280" }}>
+                                {[student.phone || student.email, student.admissionNumber]
+                                  .filter(Boolean)
+                                  .join(" • ")}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
 
-  <div className="syl-mgmt-td" style={{ fontWeight: 600, color: "#374151", fontSize: "13px" }}>
-    {student.admissionNumber || "-"}
-  </div>
+                        <div
+                          className="syl-mgmt-td"
+                          style={{
+                            justifyContent: "flex-start",
+                            textAlign: "left",
+                            paddingRight: "16px",
+                            color: "#374151",
+                            fontSize: "13px",
+                            fontWeight: 500,
+                            textTransform: "uppercase",
+                          }}
+                        >
+                          {student.course || "-"}
+                        </div>
 
-  <div className="syl-mgmt-td">
-    <div className="syl-mgmt-module-cell">
-      <span className="syl-mgmt-module-avatar">{initial}</span>
-      <div>
-        <div className="syl-mgmt-module-name-text">{student.fullName}</div>
-        <span style={{ fontSize: "12px", color: "#6b7280" }}>
-          {student.phone || student.email || ""}
-        </span>
-      </div>
-    </div>
-  </div>
-
-  {/* Left-aligned Course cell */}
-  <div
-    className="syl-mgmt-td"
-    style={{ justifyContent: "flex-start", textAlign: "left", paddingRight: "16px" }}
-  >
-    <span className="syl-mgmt-course-pill" style={{ textAlign: "left" }}>
-      {student.course || "-"}
-    </span>
-  </div>
-
-  <div className="syl-mgmt-td" style={{ color: "#374151", fontWeight: 500, textTransform: "capitalize" }}>
-    {student.branch || "-"}
-  </div>
+                        <div className="syl-mgmt-td" style={{ color: "#374151", fontWeight: 500, textTransform: "capitalize" }}>
+                          {student.branch || "-"}
+                        </div>
 
                         <div className="syl-mgmt-td syl-mgmt-td-center">
                           <span
@@ -985,15 +983,46 @@ export const Internmanagement = () => {
                           <span
                             className="syl-mgmt-topic-badge"
                             style={
-                              student.courseStatus === "Completed"
+                              student.courseStatus === "Ongoing"
                                 ? { backgroundColor: "#ecfdf5", color: "#10b981" }
-                                : student.courseStatus === "Ongoing"
+                                : student.courseStatus === "Completed"
                                   ? { backgroundColor: "#eff6ff", color: "#2563eb" }
                                   : { backgroundColor: "#fef2f2", color: "#dc2626" }
                             }
                           >
                             {student.courseStatus || "-"}
                           </span>
+                        </div>
+
+                        <div className="syl-mgmt-td syl-mgmt-td-center">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(`/mentor-card?internId=${student.id}`, {
+                                state: {
+                                  student: {
+                                    id: student.id,
+                                    name: student.fullName,
+                                    admissionNumber: student.admissionNumber,
+                                    course: student.course,
+                                    email: student.email,
+                                  },
+                                },
+                              })
+                            }
+                            style={{
+                              background: "none",
+                              border: "none",
+                              padding: 0,
+                              color: "#ff790e",
+                              fontWeight: 600,
+                              fontSize: "13px",
+                              textDecoration: "underline",
+                              cursor: "pointer",
+                            }}
+                          >
+                            View Card
+                          </button>
                         </div>
 
                         <div className="syl-mgmt-td syl-mgmt-col-actions">

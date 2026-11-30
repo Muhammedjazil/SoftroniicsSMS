@@ -26,7 +26,7 @@ const extractDaysInfo = (dayCombObj) => {
 const getRestrictedMentorId = async (req) => {
   if (
     req.userType === "admin" ||
-    (req.userRole && /^super\s*admin$/i.test(req.userRole))
+    (req.userRole && /^(super\s*)?admin$/i.test(req.userRole.trim()))
   ) {
     return null;
   }
@@ -36,7 +36,10 @@ const getRestrictedMentorId = async (req) => {
       .select("isMentor role")
       .populate("role", "role")
       .lean();
-    const roleName = staff?.role?.role || req.userRole || "";
+    const roleName = (staff?.role?.role || req.userRole || "").trim();
+    if (/^(super\s*)?admin$/i.test(roleName)) {
+      return null;
+    }
     if (staff?.isMentor || /^mentor$/i.test(roleName)) {
       return req.userId.toString();
     }

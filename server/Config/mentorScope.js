@@ -9,7 +9,7 @@ const WeeklySchedule = require("../Models/weeklyScheduleModel");
 const getMentorScope = async (req) => {
   if (
     req.userType === "admin" ||
-    (req.userRole && /^super\s*admin$/i.test(req.userRole))
+    (req.userRole && /^(super\s*)?admin$/i.test(req.userRole.trim()))
   ) {
     return {
       isRestrictedMentor: false,
@@ -25,7 +25,15 @@ const getMentorScope = async (req) => {
       .populate("role", "role")
       .lean();
 
-    const roleName = staff?.role?.role || req.userRole || "";
+    const roleName = (staff?.role?.role || req.userRole || "").trim();
+    if (/^(super\s*)?admin$/i.test(roleName)) {
+      return {
+        isRestrictedMentor: false,
+        mentorId: null,
+        assignedBatchIds: null,
+        assignedBranchIds: null,
+      };
+    }
     if (staff?.isMentor || /^mentor$/i.test(roleName)) {
       const schedules = await WeeklySchedule.find({ mentor: req.userId })
         .select("schedule.sub_details.batch schedule.sub_details.branch")
