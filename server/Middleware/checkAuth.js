@@ -48,7 +48,7 @@ const checkPermission = (moduleKey, actionKey) => {
       // Super Admin / Admin account bypasses granular checks
       if (
         req.userType === "admin" ||
-        (req.userRole && /^super\s*admin$/i.test(req.userRole))
+        (req.userRole && /^(super\s*)?admin$/i.test(req.userRole.trim()))
       ) {
         return next();
       }
@@ -74,6 +74,10 @@ const checkPermission = (moduleKey, actionKey) => {
         return res.status(403).json({
           message: "Assigned role is inactive or missing.",
         });
+      }
+
+      if (staff.role.role && /^(super\s*)?admin$/i.test(staff.role.role.trim())) {
+        return next();
       }
 
       const hasAccess = !!staff.role.permissions?.[moduleKey]?.[actionKey];

@@ -14,7 +14,7 @@ export const isSuperAdminUser = (user) => {
 
   return (
     user.userType === "admin" ||
-    (typeof roleName === "string" && /^super\s*admin$/i.test(roleName))
+    (typeof roleName === "string" && /^(super\s*)?admin$/i.test(roleName.trim()))
   );
 };
 

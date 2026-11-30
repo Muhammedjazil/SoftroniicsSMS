@@ -44,7 +44,7 @@ const MentorBatches = () => {
         : loggedInUser.role;
     const isSuperAdmin =
       loggedInUser.userType === 'admin' ||
-      /^super\s*admin$/i.test(roleName || '');
+      /^(super\s*)?admin$/i.test((roleName || '').trim());
     if (isSuperAdmin) return false;
     return Boolean(loggedInUser.isMentor || /^mentor$/i.test(roleName || ''));
   }, [loggedInUser]);
