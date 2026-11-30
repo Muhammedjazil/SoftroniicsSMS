@@ -216,8 +216,15 @@ const MentorBatches = () => {
   );
 
   const handleInternClick = (intern, batch) => {
-    navigate(`/mentorcard/${intern.id}`, {
+    navigate(`/mentor-card?internId=${intern.id}`, {
       state: {
+        student: {
+          id: intern.id,
+          name: intern.fullName || intern.name,
+          admissionNumber: intern.admissionNumber,
+          course: intern.course,
+          email: intern.email || "",
+        },
         intern,
         batchName: batch.name,
         mentorId: selectedMentorId,

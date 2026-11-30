@@ -327,7 +327,7 @@ const MonthlyMentorCard = () => {
 
       <PageHeader
         title={`${internDisplayName}'s Monthly Card`}
-        parent={`${internDisplayName}'s Monthly Card`}
+        parent="Mentor Card"
         current="Monthly Card"
       />
 
