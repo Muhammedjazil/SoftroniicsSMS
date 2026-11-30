@@ -560,6 +560,45 @@ const AdminService = () => {
     return response.data;
   };
 
+  // =====================================
+  // MENTOR CARD & MONTHLY CARD MANAGEMENT
+  // =====================================
+
+  const getMentorCardsByIntern = async (internId) => {
+    const response = await axiosPrivate.get(`/mentorcard/intern/${internId}`);
+    return response.data;
+  };
+
+  const createMentorCards = async (data) => {
+    const response = await axiosPrivate.post("/mentorcard", data);
+    return response.data;
+  };
+
+  const updateMentorCard = async (id, data) => {
+    const response = await axiosPrivate.put(`/mentorcard/${id}`, data);
+    return response.data;
+  };
+
+  const deleteMentorCard = async (id) => {
+    const response = await axiosPrivate.delete(`/mentorcard/${id}`);
+    return response.data;
+  };
+
+  const getMonthlyCardsByIntern = async (internId) => {
+    const response = await axiosPrivate.get(`/internmonthlycard/intern/${internId}`);
+    return response.data;
+  };
+
+  const saveMonthlyCard = async (data) => {
+    const response = await axiosPrivate.post("/internmonthlycard", data);
+    return response.data;
+  };
+
+  const deleteMonthlyCard = async (id) => {
+    const response = await axiosPrivate.delete(`/internmonthlycard/${id}`);
+    return response.data;
+  };
+
   
 
   return {
@@ -649,6 +688,13 @@ const AdminService = () => {
     createLeaveRequest,
     deleteLeaveRequest,
     updateLeaveRequestStatus,
+    getMentorCardsByIntern,
+    createMentorCards,
+    updateMentorCard,
+    deleteMentorCard,
+    getMonthlyCardsByIntern,
+    saveMonthlyCard,
+    deleteMonthlyCard,
   };
 };
 

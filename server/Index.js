@@ -23,6 +23,7 @@ const notificationRoute = require("./Routes/notificationRoute");
 const attendanceRoute = require("./Routes/attendanceRoute");
 const leaveRequestRoute = require("./Routes/leaveRequestRoute");
 const monthlyCardRoute = require("./Routes/monthlyCardRoute");
+const mentorCardRoute = require("./Routes/mentorCardRoute");
 
 const app = express();
 const PORT = process.env.PORT || 7000;
@@ -52,6 +53,7 @@ app.use("/notificationmanagement", notificationRoute);
 app.use("/attendancemanagement", attendanceRoute);
 app.use("/leaverequestmanagement", leaveRequestRoute);
 app.use("/internmonthlycard", monthlyCardRoute);
+app.use("/mentorcard", mentorCardRoute);
 
 app.listen(PORT, () => {
   console.log(`server running on http://localhost:${PORT}`);

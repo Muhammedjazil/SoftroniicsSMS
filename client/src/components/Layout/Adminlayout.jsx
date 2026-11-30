@@ -44,13 +44,19 @@ const getHeaderInfo = (pathname) => {
 const Adminlayout = ({ children }) => {
   const { pathname } = useLocation();
   const headerInfo = getHeaderInfo(pathname);
+  const hideStaticHeader =
+    pathname === "/dashboard" ||
+    pathname === "/mentor-card" ||
+    pathname === "/menor-card" ||
+    pathname === "/monthly-mentor-card" ||
+    pathname === "/monthly-menor-card";
 
   return (
     <div className="adminlayout">
       <AdminNavbar />
 
       <div className="adminmaincontent">
-        {pathname !== "/dashboard" && (
+        {!hideStaticHeader && (
           <PageHeader
             title={headerInfo.title}
             parent={headerInfo.parent}
