@@ -211,6 +211,12 @@
   gap: 20px;
 }
 
+.int-sched-left-col .int-sched-card:last-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .int-sched-right-col {
   display: flex;
   flex-direction: column;
@@ -311,6 +317,10 @@
   line-height: 1.2;
 }
 
+.int-sched-stat-num--orange {
+  color: #f97316;
+}
+
 .int-sched-stat-num--blue {
   color: #2563eb;
 }
@@ -349,6 +359,12 @@
   font-size: 16px;
 }
 
+.int-sched-mini-icon--orange {
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #ea580c;
+}
+
 .int-sched-mini-icon--blue {
   background-color: #eff6ff;
   border: 1px solid #bfdbfe;
@@ -378,10 +394,11 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px 16px;
-  background-color: #f8fafc;
+  padding: 16px 18px;
+  background-color: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
 .int-sched-batch-name {
@@ -417,6 +434,137 @@
   color: #64748b;
   margin: 0;
   text-align: center;
+}
+
+.int-sched-timeline-scroll {
+  max-height: 430px;
+  overflow-y: auto;
+  padding-right: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #fb923c #fff7ed;
+}
+
+.int-sched-timeline-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.int-sched-timeline-scroll::-webkit-scrollbar-track {
+  background: #fff7ed;
+  border-radius: 999px;
+}
+
+.int-sched-timeline-scroll::-webkit-scrollbar-thumb {
+  background: #fb923c;
+  border-radius: 999px;
+}
+
+.int-sched-timeline-track {
+  position: relative;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.int-sched-timeline-track::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background-color: #fed7aa;
+}
+
+.int-sched-day-group {
+  position: relative;
+}
+
+.int-sched-day-dot {
+  position: absolute;
+  left: -20px;
+  top: 14px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #f97316;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px #fed7aa;
+}
+
+.int-sched-day-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  background-color: #ffffff;
+}
+
+.int-sched-day-header {
+  margin-bottom: 12px;
+}
+
+.int-sched-day-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: #fff7ed;
+  color: #c2410c;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.int-sched-day-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.int-sched-slot-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.int-sched-time-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #ea580c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.int-sched-slot-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.int-sched-slot-subject-inline {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.int-sched-slot-mentor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #475569;
+  font-weight: 500;
 }
 
 .int-sched-slots-list {
