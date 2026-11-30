@@ -503,6 +503,24 @@ const Attendancestudent = () => {
     attendanceStudentBranches,
   ]);
 
+  useEffect(() => {
+    if (!isMentor) return;
+    if (attendanceStudentFilteredBatches.length === 1) {
+      const onlyBatchId = getId(attendanceStudentFilteredBatches[0]);
+      if (onlyBatchId && attendanceStudentBatch !== onlyBatchId) {
+        setAttendanceStudentBatch(onlyBatchId);
+      }
+    } else if (
+      attendanceStudentFilteredBatches.length > 1 &&
+      attendanceStudentBatch !== "All Batches" &&
+      !attendanceStudentFilteredBatches.some(
+        (b) => getId(b) === attendanceStudentBatch
+      )
+    ) {
+      setAttendanceStudentBatch("All Batches");
+    }
+  }, [isMentor, attendanceStudentFilteredBatches, attendanceStudentBatch]);
+
   // ============================================
   // SUMMARY CALCULATIONS
   // ============================================
@@ -849,7 +867,7 @@ const Attendancestudent = () => {
                 </select>
               )}
 
-              {(!isMentor || attendanceStudentFilteredBatches.length > 1) && (
+              {(!isMentor || attendanceStudentFilteredBatches.length > 0) && (
                 <select
                   id="attendance-student-batch"
                   value={attendanceStudentBatch}
@@ -857,7 +875,9 @@ const Attendancestudent = () => {
                     setAttendanceStudentBatch(e.target.value)
                   }
                 >
-                  <option value="All Batches">All Batches</option>
+                  {(!isMentor || attendanceStudentFilteredBatches.length > 1) && (
+                    <option value="All Batches">All Batches</option>
+                  )}
 
                   {attendanceStudentFilteredBatches.map((batch) => (
                     <option key={getId(batch)} value={getId(batch)}>

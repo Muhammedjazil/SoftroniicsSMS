@@ -468,7 +468,7 @@ const MentorCard = () => {
 
       <PageHeader
         title={`${internDisplayName}'s Card`}
-        parent={`${internDisplayName}'s Card`}
+        parent="Mentor Batches"
         current="Mentor Card"
       />
 
