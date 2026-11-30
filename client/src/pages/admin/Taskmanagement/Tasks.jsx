@@ -21,6 +21,7 @@ import {
 } from "react-icons/md";
 
 import AdminService from "../../../services/admin-api-services/AdminService";
+import usePermission from "../../../hooks/usePermission";
 import Loader from "../../../components/common/Loader";
 import { useToast } from "../../../components/common/Toast";
 import "./Tasks.css";
@@ -967,6 +968,10 @@ const TasksForm = ({
 
 const Tasks = () => {
     const { showToast, ToastContainer } = useToast();
+    const { isMentor, can } = usePermission();
+    const canAddTask = can("taskManagement", "addTask");
+    const canEditTask = can("taskManagement", "editTask");
+    const canDeleteTask = can("taskManagement", "deleteTask");
 
     const {
         taketasks,
@@ -1705,15 +1710,17 @@ const Tasks = () => {
                             Tasks List
                         </button>
 
-                        <button
-                            type="button"
-                            className={`syl-mgmt-tab-btn ${
-                                tasksMode === "create" ? "syl-mgmt-tab-btn--active" : ""
-                            }`}
-                            onClick={tasksHandleNew}
-                        >
-                            New Task
-                        </button>
+                        {canAddTask && (
+                            <button
+                                type="button"
+                                className={`syl-mgmt-tab-btn ${
+                                    tasksMode === "create" ? "syl-mgmt-tab-btn--active" : ""
+                                }`}
+                                onClick={tasksHandleNew}
+                            >
+                                New Task
+                            </button>
+                        )}
                     </div>
 
                     {tasksMode === "list" && (
@@ -1794,21 +1801,23 @@ const Tasks = () => {
                                 <FiChevronDown className="syl-mgmt-select-arrow" />
                             </div>
 
-                            <div className="syl-mgmt-filter-select-wrapper" style={{ width: "140px" }}>
-                                <select
-                                    className="syl-mgmt-filter-select"
-                                    value={tasksBranchFilter}
-                                    onChange={(e) => setTasksBranchFilter(e.target.value)}
-                                >
-                                    <option value="all">All Branches</option>
-                                    {dropdowns.branches.map((item) => (
-                                        <option key={getId(item)} value={getId(item)}>
-                                            {item.branchName}
-                                        </option>
-                                    ))}
-                                </select>
-                                <FiChevronDown className="syl-mgmt-select-arrow" />
-                            </div>
+                            {(!isMentor || dropdowns.branches.length > 1) && (
+                                <div className="syl-mgmt-filter-select-wrapper" style={{ width: "140px" }}>
+                                    <select
+                                        className="syl-mgmt-filter-select"
+                                        value={tasksBranchFilter}
+                                        onChange={(e) => setTasksBranchFilter(e.target.value)}
+                                    >
+                                        <option value="all">All Branches</option>
+                                        {dropdowns.branches.map((item) => (
+                                            <option key={getId(item)} value={getId(item)}>
+                                                {item.branchName}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <FiChevronDown className="syl-mgmt-select-arrow" />
+                                </div>
+                            )}
 
                             <button
                                 type="button"
@@ -1894,20 +1903,24 @@ const Tasks = () => {
                                                         >
                                                             View
                                                         </button>
-                                                        <button
-                                                            type="button"
-                                                            className="syl-mgmt-text-action syl-mgmt-text-action--edit"
-                                                            onClick={() => tasksHandleEdit(task)}
-                                                        >
-                                                            Edit
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="syl-mgmt-text-action syl-mgmt-text-action--delete"
-                                                            onClick={() => tasksHandleDelete(task._id)}
-                                                        >
-                                                            Delete
-                                                        </button>
+                                                        {canEditTask && (
+                                                            <button
+                                                                type="button"
+                                                                className="syl-mgmt-text-action syl-mgmt-text-action--edit"
+                                                                onClick={() => tasksHandleEdit(task)}
+                                                            >
+                                                                Edit
+                                                            </button>
+                                                        )}
+                                                        {canDeleteTask && (
+                                                            <button
+                                                                type="button"
+                                                                className="syl-mgmt-text-action syl-mgmt-text-action--delete"
+                                                                onClick={() => tasksHandleDelete(task._id)}
+                                                            >
+                                                                Delete
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>

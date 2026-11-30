@@ -185,7 +185,15 @@ const createIntern = async (req, res) => {
 
 const getAllInterns = async (req, res) => {
   try {
-    const interns = await Intern.find({ isDeleted: false })
+    const { getMentorScope } = require("../Config/mentorScope");
+    const { isRestrictedMentor, assignedBatchIds } = await getMentorScope(req);
+
+    const filter = { isDeleted: false };
+    if (isRestrictedMentor) {
+      filter.batch = { $in: assignedBatchIds };
+    }
+
+    const interns = await Intern.find(filter)
       .populate("course", "courseName")
       .populate("branch", "branchName")
       .populate("careerAdvisor", "fullName")

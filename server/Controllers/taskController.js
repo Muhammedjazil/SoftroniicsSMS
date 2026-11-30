@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { deleteFromCloudinary } = require("../Config/cloudinary");
+const { getMentorScope } = require("../Config/mentorScope");
 
 const Task = require("../Models/taskModel");
 const Branch = require("../Models/branchModel");
@@ -146,8 +147,14 @@ exports.createTask = async (req, res) => {
 // GET ALL TASKS
 exports.getTasks = async (req, res) => {
   try {
+    const { isRestrictedMentor, mentorId } = await getMentorScope(req);
+
+    const filter = isRestrictedMentor
+      ? { assignedMentor: mentorId }
+      : {};
+
     const tasks = await populateTask(
-      Task.find().sort({ createdAt: -1 })
+      Task.find(filter).sort({ createdAt: -1 })
     );
 
     return res.status(200).json({
@@ -356,6 +363,25 @@ exports.deleteTask = async (req, res) => {
 // GET DROPDOWN DATA
 exports.getTaskDropdowns = async (req, res) => {
   try {
+    const { isRestrictedMentor, mentorId, assignedBatchIds, assignedBranchIds } =
+      await getMentorScope(req);
+
+    const branchFilter = isRestrictedMentor
+      ? { isActive: true, isDeleted: false, _id: { $in: assignedBranchIds } }
+      : { isActive: true, isDeleted: false };
+
+    const staffFilter = isRestrictedMentor
+      ? { isActive: true, isDeleted: false, _id: mentorId }
+      : { isActive: true, isDeleted: false };
+
+    const batchFilter = isRestrictedMentor
+      ? { isActive: true, isDeleted: false, _id: { $in: assignedBatchIds } }
+      : { isActive: true, isDeleted: false };
+
+    const internFilter = isRestrictedMentor
+      ? { isActive: true, isDeleted: false, batch: { $in: assignedBatchIds } }
+      : { isActive: true, isDeleted: false };
+
     const [
       branches,
       mentors,
@@ -365,13 +391,13 @@ exports.getTaskDropdowns = async (req, res) => {
       interns,
       modules
     ] = await Promise.all([
-      Branch.find({ isActive: true, isDeleted: false })
+      Branch.find(branchFilter)
         .select("branchName"),
 
-      Staff.find({ isActive: true, isDeleted: false })
+      Staff.find(staffFilter)
         .select("fullName name email branch multipleBranches"),
 
-      Batch.find({ isActive: true, isDeleted: false })
+      Batch.find(batchFilter)
         .select("batchName branch"),
 
       Category.find({ isActive: true, isDeleted: false })
@@ -380,7 +406,7 @@ exports.getTaskDropdowns = async (req, res) => {
       Course.find({ isActive: true, isDeleted: false })
         .select("courseName category"),
 
-      Intern.find({ isActive: true, isDeleted: false })
+      Intern.find(internFilter)
         .select("fullName course branch batch"),
 
       Module.find({ isActive: true, isDeleted: false })

@@ -9,6 +9,7 @@ import {
 import { LuSearch } from "react-icons/lu";
 
 import AdminService from "../../../services/admin-api-services/AdminService";
+import usePermission from "../../../hooks/usePermission";
 import Loader from "../../../components/common/Loader";
 import { useToast } from "../../../components/common/Toast";
 import "./Settingsnotification.css";
@@ -59,6 +60,10 @@ const getLabel = (item, fields = []) => {
 
 export const Notification = () => {
   const { showToast, ToastContainer } = useToast();
+  const { can } = usePermission();
+  const canAddNotification = can("notificationManagement", "addNotification");
+  const canEditNotification = can("notificationManagement", "editNotification");
+  const canDeleteNotification = can("notificationManagement", "deleteNotification");
 
   const {
     takenotifications,
@@ -705,13 +710,15 @@ export const Notification = () => {
             Notifications
           </button>
 
-          <button
-            type="button"
-            className={isactive !== "Notification" ? "active" : ""}
-            onClick={handleNew}
-          >
-            New Notification
-          </button>
+          {(canAddNotification || isactive !== "Notification") && (
+            <button
+              type="button"
+              className={isactive !== "Notification" ? "active" : ""}
+              onClick={handleNew}
+            >
+              New Notification
+            </button>
+          )}
         </div>
 
         {isactive === "Notification" && (
@@ -799,20 +806,24 @@ export const Notification = () => {
                                   >
                                     View
                                   </button>
-                                  <button
-                                    type="button"
-                                    className="noti-text-action noti-text-action--edit"
-                                    onClick={() => handleEdit(item._id)}
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="noti-text-action noti-text-action--delete"
-                                    onClick={() => handleDelete(item._id)}
-                                  >
-                                    Delete
-                                  </button>
+                                  {canEditNotification && (
+                                    <button
+                                      type="button"
+                                      className="noti-text-action noti-text-action--edit"
+                                      onClick={() => handleEdit(item._id)}
+                                    >
+                                      Edit
+                                    </button>
+                                  )}
+                                  {canDeleteNotification && (
+                                    <button
+                                      type="button"
+                                      className="noti-text-action noti-text-action--delete"
+                                      onClick={() => handleDelete(item._id)}
+                                    >
+                                      Delete
+                                    </button>
+                                  )}
                                 </div>
                               </td>
                             </tr>

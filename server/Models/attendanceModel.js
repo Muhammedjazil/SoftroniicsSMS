@@ -21,6 +21,14 @@ const attendanceSchema = new mongoose.Schema(
       type: Date,
       required: true
     },
+    day: {
+      type: String,
+      required: false
+    },
+    timeSlot: {
+      type: String,
+      required: false
+    },
     status: {
       type: String,
       enum: ["PRESENT", "ABSENT"],

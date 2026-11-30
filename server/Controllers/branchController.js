@@ -3,15 +3,21 @@ const Branch = require("../Models/branchModel");
 const Batch = require("../Models/batchModel");
 const Timing = require("../Models/timingModel");
 const WeeklySchedule = require("../Models/weeklyScheduleModel");
+const { getMentorScope } = require("../Config/mentorScope");
 
 // =====================================
 // GET ALL BRANCHES
 // =====================================
 const getBranches = async (req, res) => {
   try {
-    const branches = await Branch.find({
-      isDeleted: false,
-    }).sort({ createdAt: -1 });
+    const { isRestrictedMentor, assignedBranchIds } = await getMentorScope(req);
+    const filter = { isDeleted: false };
+
+    if (isRestrictedMentor) {
+      filter._id = { $in: assignedBranchIds };
+    }
+
+    const branches = await Branch.find(filter).sort({ createdAt: -1 });
 
     return res.status(200).json(branches);
   } catch (error) {

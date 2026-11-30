@@ -6,15 +6,39 @@ import {
   MdVisibility
 } from "react-icons/md";
 import AdminService from "../../../services/admin-api-services/AdminService";
+import usePermission from "../../../hooks/usePermission";
 import Loader from "../../../components/common/Loader";
 import { useToast } from "../../../components/common/Toast";
 import "./Attendancestudent.css";
 
+const WEEKDAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+const formatLocalDate = (dateObj) => {
+  const year = dateObj.getFullYear();
+  const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+  const day = String(dateObj.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 const Attendancestudent = () => {
   const { showToast, ToastContainer } = useToast();
+  const { user, isAdmin, isMentor, can } = usePermission();
+  const canAddAttendance = can("attendanceManagement", "addAttendance");
+  const canEditAttendance = can("attendanceManagement", "editAttendance");
+  const canMarkAttendance = canAddAttendance || canEditAttendance;
   const {
     takebranch,
     takebatches,
+    taketiming,
+    takementorschedule,
     getAttendanceStudents,
     createDailyAttendance,
     saveAttendance,
@@ -44,10 +68,21 @@ const Attendancestudent = () => {
     useState("All Batches");
 
   const [attendanceStudentDay, setAttendanceStudentDay] =
-    useState("Monday");
+    useState(() =>
+      new Date().toLocaleDateString("en-US", { weekday: "long" })
+    );
+
+  const [attendanceStudentTime, setAttendanceStudentTime] =
+    useState("");
+
+  const [attendanceStudentTimes, setAttendanceStudentTimes] =
+    useState([]);
+
+  const [attendanceStudentMentorTimeline, setAttendanceStudentMentorTimeline] =
+    useState([]);
 
   const [attendanceStudentSelectedDate, setAttendanceStudentSelectedDate] =
-    useState(new Date().toISOString().split("T")[0]);
+    useState(() => formatLocalDate(new Date()));
 
   const [attendanceStudentCreated, setAttendanceStudentCreated] =
     useState(false);
@@ -166,6 +201,45 @@ const Attendancestudent = () => {
 
   const attendanceStudentFetchBatches = async () => {
     try {
+      const roleName =
+        typeof user?.role === "object" ? user.role?.role : user?.role;
+      const isRestrictedMentor =
+        !isAdmin &&
+        Boolean(user?.isMentor || /^mentor$/i.test(roleName || ""));
+
+      if (isRestrictedMentor && (user?._id || user?.id)) {
+        const mentorRes = await takementorschedule(user._id || user.id);
+        const assigned = Array.isArray(mentorRes?.assignedBatches)
+          ? mentorRes.assignedBatches
+          : [];
+        const formattedMentorBatches = assigned.map((b) => ({
+          _id: b.id,
+          batchName: b.name,
+          branch: b.branchId || b.branch,
+        }));
+        setAttendanceStudentBatches(formattedMentorBatches);
+
+        const timeline = Array.isArray(mentorRes?.timeline)
+          ? mentorRes.timeline
+          : [];
+        setAttendanceStudentMentorTimeline(timeline);
+
+        const slotLabels = Array.from(
+          new Set(
+            timeline
+              .map((t) => t?.slot)
+              .filter((s) => s && s !== "Unassigned Slot")
+          )
+        );
+        setAttendanceStudentTimes(slotLabels);
+        if (slotLabels.length > 0) {
+          setAttendanceStudentTime((prev) =>
+            prev && slotLabels.includes(prev) ? prev : slotLabels[0]
+          );
+        }
+        return;
+      }
+
       const response = await takebatches();
 
       const batches = getArray(response, ["batches"]);
@@ -179,6 +253,32 @@ const Attendancestudent = () => {
     }
   };
 
+  const attendanceStudentScheduledBatchIds = useMemo(() => {
+    if (!isMentor || attendanceStudentMentorTimeline.length === 0) return [];
+    const upperDay = (attendanceStudentDay || "").toUpperCase();
+    const matchedSlot = attendanceStudentMentorTimeline.find(
+      (grp) => !attendanceStudentTime || grp.slot === attendanceStudentTime
+    );
+    if (!matchedSlot || !Array.isArray(matchedSlot.entries)) return [];
+    return Array.from(
+      new Set(
+        matchedSlot.entries
+          .filter(
+            (e) =>
+              e.active &&
+              e.batchId &&
+              (!upperDay || (e.day || "").toUpperCase() === upperDay)
+          )
+          .map((e) => String(e.batchId))
+      )
+    );
+  }, [
+    isMentor,
+    attendanceStudentMentorTimeline,
+    attendanceStudentDay,
+    attendanceStudentTime,
+  ]);
+
   // ============================================
   // FETCH STUDENTS
   // ============================================
@@ -189,18 +289,32 @@ const Attendancestudent = () => {
     try {
       setAttendanceStudentLoading(true);
 
+      const resolvedBatch =
+        attendanceStudentBatch !== "All Batches"
+          ? attendanceStudentBatch
+          : isMentor && attendanceStudentScheduledBatchIds.length === 1
+            ? attendanceStudentScheduledBatchIds[0]
+            : "";
+
       const params = {
         branch: attendanceStudentBranch,
-        batch:
-          attendanceStudentBatch === "All Batches"
-            ? ""
-            : attendanceStudentBatch,
+        batch: resolvedBatch,
         date: attendanceStudentSelectedDate
       };
 
       const response = await getAttendanceStudents(params);
 
-      const students = getArray(response, ["students", "interns"]);
+      let students = getArray(response, ["students", "interns"]);
+
+      if (
+        isMentor &&
+        attendanceStudentBatch === "All Batches" &&
+        attendanceStudentScheduledBatchIds.length > 1
+      ) {
+        students = students.filter((s) =>
+          attendanceStudentScheduledBatchIds.includes(String(getId(s.batch)))
+        );
+      }
 
       const formattedStudents = students.map((student) => ({
         id: student._id || student.id,
@@ -303,11 +417,45 @@ const Attendancestudent = () => {
   }, []);
 
   useEffect(() => {
+    if (!attendanceStudentBranch) return;
+    if (isMentor && attendanceStudentMentorTimeline.length > 0) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await taketiming(attendanceStudentBranch);
+        if (cancelled) return;
+        const timings = getArray(res, ["timings"]);
+        const labels = Array.from(
+          new Set(
+            timings
+              .map((t) => t?.timeSlot || t?.name || "")
+              .filter(Boolean)
+          )
+        );
+        if (labels.length > 0) {
+          setAttendanceStudentTimes(labels);
+          setAttendanceStudentTime((prev) =>
+            prev && labels.includes(prev) ? prev : labels[0] || ""
+          );
+        }
+      } catch (err) {
+        console.error("Timing fetch error:", err?.message);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isMentor, attendanceStudentBranch, attendanceStudentMentorTimeline]);
+
+  useEffect(() => {
     attendanceStudentFetchStudents();
   }, [
     attendanceStudentBranch,
     attendanceStudentBatch,
-    attendanceStudentSelectedDate
+    attendanceStudentSelectedDate,
+    attendanceStudentDay,
+    attendanceStudentTime,
+    attendanceStudentScheduledBatchIds
   ]);
 
   useEffect(() => {
@@ -326,10 +474,32 @@ const Attendancestudent = () => {
   // ============================================
 
   const attendanceStudentFilteredBatches = useMemo(() => {
+    const selectedBranchObj = attendanceStudentBranches.find(
+      (br) => getId(br) === attendanceStudentBranch
+    );
+    const selectedBranchName = (
+      selectedBranchObj?.branchName ||
+      selectedBranchObj?.name ||
+      ""
+    ).toLowerCase();
+
     return attendanceStudentBatches.filter((batch) => {
-      return getId(batch.branch) === attendanceStudentBranch;
+      const bBranch = getId(batch.branch);
+      if (bBranch === attendanceStudentBranch) return true;
+      if (
+        selectedBranchName &&
+        typeof batch.branch === "string" &&
+        batch.branch.toLowerCase() === selectedBranchName
+      ) {
+        return true;
+      }
+      return false;
     });
-  }, [attendanceStudentBatches, attendanceStudentBranch]);
+  }, [
+    attendanceStudentBatches,
+    attendanceStudentBranch,
+    attendanceStudentBranches,
+  ]);
 
   // ============================================
   // SUMMARY CALCULATIONS
@@ -421,11 +591,19 @@ const Attendancestudent = () => {
     }
 
     try {
+      const resolvedBatch =
+        attendanceStudentBatch !== "All Batches"
+          ? attendanceStudentBatch
+          : isMentor && attendanceStudentScheduledBatchIds.length === 1
+            ? attendanceStudentScheduledBatchIds[0]
+            : attendanceStudentBatch;
+
       const payload = {
         date: attendanceStudentSelectedDate,
         branch: attendanceStudentBranch,
-        batch: attendanceStudentBatch,
-        day: attendanceStudentDay
+        batch: resolvedBatch,
+        day: attendanceStudentDay,
+        time: attendanceStudentTime
       };
 
       await createDailyAttendance(payload);
@@ -484,7 +662,14 @@ const Attendancestudent = () => {
       const attendancePayload = {
         date: attendanceStudentSelectedDate,
         branch: attendanceStudentBranch,
-        batch: attendanceStudentBatch,
+        batch:
+          attendanceStudentBatch !== "All Batches"
+            ? attendanceStudentBatch
+            : isMentor && attendanceStudentScheduledBatchIds.length === 1
+              ? attendanceStudentScheduledBatchIds[0]
+              : attendanceStudentBatch,
+        day: attendanceStudentDay,
+        timeSlot: attendanceStudentTime,
         students: attendanceStudentStudents.map((student) => ({
           internId: student.id,
           studentId: student.id,
@@ -546,6 +731,24 @@ const Attendancestudent = () => {
     window.print();
   };
 
+  const attendanceStudentHandleDayChange = (nextDay) => {
+    setAttendanceStudentDay(nextDay);
+    const targetMonIndex = WEEKDAYS.indexOf(nextDay);
+    if (targetMonIndex === -1 || !attendanceStudentSelectedDate) return;
+
+    const current = new Date(attendanceStudentSelectedDate + "T00:00:00");
+    if (Number.isNaN(current.getTime())) return;
+
+    const jsDay = current.getDay();
+    const currentMonIndex = jsDay === 0 ? 6 : jsDay - 1;
+    const diff = targetMonIndex - currentMonIndex;
+
+    const nextDate = new Date(current);
+    nextDate.setDate(current.getDate() + diff);
+    setAttendanceStudentSelectedDate(formatLocalDate(nextDate));
+    setAttendanceStudentCreated(false);
+  };
+
   // ============================================
   // MAIN JSX
   // ============================================
@@ -593,56 +796,68 @@ const Attendancestudent = () => {
                 id="attendance-student-day"
                 value={attendanceStudentDay}
                 onChange={(e) =>
-                  setAttendanceStudentDay(e.target.value)
+                  attendanceStudentHandleDayChange(e.target.value)
                 }
               >
-                {[
-                  "Monday",
-                  "Tuesday",
-                  "Wednesday",
-                  "Thursday",
-                  "Friday",
-                  "Saturday",
-                  "Sunday"
-                ].map((day) => (
+                {WEEKDAYS.map((day) => (
                   <option key={day} value={day}>
                     {day}
                   </option>
                 ))}
               </select>
 
-              <select
-                id="attendance-student-branch"
-                value={attendanceStudentBranch}
-                onChange={(e) => {
-                  setAttendanceStudentBranch(e.target.value);
-                  setAttendanceStudentBatch("All Batches");
-                }}
-              >
-                <option value="">Select Branch</option>
+              {attendanceStudentTimes.length > 0 && (
+                <select
+                  id="attendance-student-time"
+                  value={attendanceStudentTime}
+                  onChange={(e) =>
+                    setAttendanceStudentTime(e.target.value)
+                  }
+                >
+                  {attendanceStudentTimes.map((slot) => (
+                    <option key={slot} value={slot}>
+                      {slot}
+                    </option>
+                  ))}
+                </select>
+              )}
 
-                {attendanceStudentBranches.map((branch) => (
-                  <option key={getId(branch)} value={getId(branch)}>
-                    {getName(branch)}
-                  </option>
-                ))}
-              </select>
+              {(!isMentor || attendanceStudentBranches.length > 1) && (
+                <select
+                  id="attendance-student-branch"
+                  value={attendanceStudentBranch}
+                  onChange={(e) => {
+                    setAttendanceStudentBranch(e.target.value);
+                    setAttendanceStudentBatch("All Batches");
+                  }}
+                >
+                  <option value="">Select Branch</option>
 
-              <select
-                id="attendance-student-batch"
-                value={attendanceStudentBatch}
-                onChange={(e) =>
-                  setAttendanceStudentBatch(e.target.value)
-                }
-              >
-                <option value="All Batches">All Batches</option>
+                  {attendanceStudentBranches.map((branch) => (
+                    <option key={getId(branch)} value={getId(branch)}>
+                      {getName(branch)}
+                    </option>
+                  ))}
+                </select>
+              )}
 
-                {attendanceStudentFilteredBatches.map((batch) => (
-                  <option key={getId(batch)} value={getId(batch)}>
-                    {getName(batch)}
-                  </option>
-                ))}
-              </select>
+              {(!isMentor || attendanceStudentFilteredBatches.length > 1) && (
+                <select
+                  id="attendance-student-batch"
+                  value={attendanceStudentBatch}
+                  onChange={(e) =>
+                    setAttendanceStudentBatch(e.target.value)
+                  }
+                >
+                  <option value="All Batches">All Batches</option>
+
+                  {attendanceStudentFilteredBatches.map((batch) => (
+                    <option key={getId(batch)} value={getId(batch)}>
+                      {getName(batch)}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           )}
         </div>
@@ -654,17 +869,19 @@ const Attendancestudent = () => {
 
             {/* CREATE DAILY ATTENDANCE */}
 
-            <div className="attendance-student-create-row">
-              <button
-                type="button"
-                className="attendance-student-create-btn"
-                onClick={attendanceStudentHandleCreate}
-              >
-                {attendanceStudentCreated
-                  ? "Attendance Created"
-                  : "Create Daily Attendance"}
-              </button>
-            </div>
+            {canMarkAttendance && (
+              <div className="attendance-student-create-row">
+                <button
+                  type="button"
+                  className="attendance-student-create-btn"
+                  onClick={attendanceStudentHandleCreate}
+                >
+                  {attendanceStudentCreated
+                    ? "Attendance Created"
+                    : "Create Daily Attendance"}
+                </button>
+              </div>
+            )}
 
             {/* SUMMARY CARDS */}
 
@@ -712,8 +929,19 @@ const Attendancestudent = () => {
                       type="date"
                       value={attendanceStudentSelectedDate}
                       onChange={(e) => {
-                        setAttendanceStudentSelectedDate(e.target.value);
+                        const nextDate = e.target.value;
+                        setAttendanceStudentSelectedDate(nextDate);
                         setAttendanceStudentCreated(false);
+                        if (nextDate) {
+                          const parsed = new Date(nextDate + "T00:00:00");
+                          if (!Number.isNaN(parsed.getTime())) {
+                            setAttendanceStudentDay(
+                              parsed.toLocaleDateString("en-US", {
+                                weekday: "long",
+                              })
+                            );
+                          }
+                        }
                       }}
                     />
                   </div>
@@ -815,18 +1043,20 @@ const Attendancestudent = () => {
 
               {/* SAVE BUTTON */}
 
-              <div className="attendance-student-save-row">
-                <button
-                  type="button"
-                  className="attendance-student-save-btn"
-                  onClick={attendanceStudentHandleSave}
-                  disabled={attendanceStudentSaving}
-                >
-                  {attendanceStudentSaving
-                    ? "Saving..."
-                    : "Save Attendance"}
-                </button>
-              </div>
+              {canMarkAttendance && (
+                <div className="attendance-student-save-row">
+                  <button
+                    type="button"
+                    className="attendance-student-save-btn"
+                    onClick={attendanceStudentHandleSave}
+                    disabled={attendanceStudentSaving}
+                  >
+                    {attendanceStudentSaving
+                      ? "Saving..."
+                      : "Save Attendance"}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -850,37 +1080,41 @@ const Attendancestudent = () => {
                 }
               />
 
-              <select
-                id="attendance-student-report-branch"
-                value={attendanceStudentReportBranch}
-                onChange={(e) =>
-                  setAttendanceStudentReportBranch(e.target.value)
-                }
-              >
-                <option value="All Branches">All Branches</option>
+              {(!isMentor || attendanceStudentBranches.length > 1) && (
+                <select
+                  id="attendance-student-report-branch"
+                  value={attendanceStudentReportBranch}
+                  onChange={(e) =>
+                    setAttendanceStudentReportBranch(e.target.value)
+                  }
+                >
+                  <option value="All Branches">All Branches</option>
 
-                {attendanceStudentBranches.map((branch) => (
-                  <option key={getId(branch)} value={getId(branch)}>
-                    {getName(branch)}
-                  </option>
-                ))}
-              </select>
+                  {attendanceStudentBranches.map((branch) => (
+                    <option key={getId(branch)} value={getId(branch)}>
+                      {getName(branch)}
+                    </option>
+                  ))}
+                </select>
+              )}
 
-              <select
-                id="attendance-student-mentor"
-                value={attendanceStudentMentor}
-                onChange={(e) =>
-                  setAttendanceStudentMentor(e.target.value)
-                }
-              >
-                <option value="All Mentors">All Mentors</option>
+              {!isMentor && (
+                <select
+                  id="attendance-student-mentor"
+                  value={attendanceStudentMentor}
+                  onChange={(e) =>
+                    setAttendanceStudentMentor(e.target.value)
+                  }
+                >
+                  <option value="All Mentors">All Mentors</option>
 
-                {attendanceStudentMentors.map((mentor) => (
-                  <option key={mentor} value={mentor}>
-                    {mentor}
-                  </option>
-                ))}
-              </select>
+                  {attendanceStudentMentors.map((mentor) => (
+                    <option key={mentor} value={mentor}>
+                      {mentor}
+                    </option>
+                  ))}
+                </select>
+              )}
 
               <select
                 id="attendance-student-year"

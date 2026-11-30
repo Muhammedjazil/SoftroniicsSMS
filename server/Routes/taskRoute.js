@@ -82,14 +82,14 @@ const router = express.Router();
 const taskController = require("../Controllers/taskController");
 const taskSubmissionController = require("../Controllers/taskSubmissionController");
 const taskUpload = require("../Middleware/taskUpload");
-const { checkAuth } = require("../Middleware/checkAuth");
+const { checkAuth, checkPermission } = require("../Middleware/checkAuth");
 
 // =================================
 // SPECIFIC ROUTES FIRST
 // =================================
 
 // Dropdown data
-router.get("/dropdowns", taskController.getTaskDropdowns);
+router.get("/dropdowns", checkAuth, checkPermission("taskManagement", "viewTask"), taskController.getTaskDropdowns);
 
 // Intern assigned tasks
 router.get(
@@ -108,23 +108,31 @@ router.get(
 // Task evaluation
 router.get(
   "/evaluation/modules",
+  checkAuth,
+  checkPermission("taskManagement", "viewTask"),
   taskSubmissionController.getEvaluationModules
 );
 
 router.get(
   "/evaluation/tasks",
+  checkAuth,
+  checkPermission("taskManagement", "viewTask"),
   taskSubmissionController.getEvaluationTasks
 );
 
 // Get submissions for a particular task
 router.get(
   "/:taskId/submissions",
+  checkAuth,
+  checkPermission("taskManagement", "viewTask"),
   taskSubmissionController.getTaskSubmissions
 );
 
 // Grade submission
 router.put(
   "/submissions/:submissionId/grade",
+  checkAuth,
+  checkPermission("taskManagement", "editTask"),
   taskSubmissionController.gradeSubmission
 );
 
@@ -133,11 +141,13 @@ router.put(
 // =================================
 
 // Get all tasks
-router.get("/", taskController.getTasks);
+router.get("/", checkAuth, checkPermission("taskManagement", "viewTask"), taskController.getTasks);
 
 // Create task
 router.post(
   "/",
+  checkAuth,
+  checkPermission("taskManagement", "addTask"),
   taskUpload.single("attachments"),
   taskController.createTask
 );
@@ -147,17 +157,19 @@ router.post(
 // =================================
 
 // Get task by ID
-router.get("/:id", taskController.getTaskById);
+router.get("/:id", checkAuth, checkPermission("taskManagement", "viewTask"), taskController.getTaskById);
 
 // Update task
 router.put(
   "/:id",
+  checkAuth,
+  checkPermission("taskManagement", "editTask"),
   taskUpload.single("attachments"),
   taskController.updateTask
 );
 
 // Delete task
-router.delete("/:id", taskController.deleteTask);
+router.delete("/:id", checkAuth, checkPermission("taskManagement", "deleteTask"), taskController.deleteTask);
 
 
 // =================================
