@@ -4,6 +4,14 @@ import UserService from "../../services/user-api-services/UserService";
 import Loader from "../../components/common/Loader";
 import { useToast } from "../../components/common/Toast";
 import "./MaterialList.css";
+import {
+  FiSearch,
+  FiDownload,
+  FiEye,
+  FiChevronLeft,
+  FiChevronRight,
+  FiChevronDown,
+} from "react-icons/fi";
 
 const MaterialList = () => {
   const { showToast, ToastContainer } = useToast();
@@ -223,7 +231,7 @@ const MaterialList = () => {
 
       {/* HEADER */}
 
-     
+
       {/* MAIN CONTAINER */}
 
       <div className="material-container">
@@ -372,7 +380,7 @@ const MaterialList = () => {
                               handleViewAttachment(item.attachments)
                             }
                           >
-                            ◉
+                            <FiEye />
                           </button>
 
                           {item.allowDownload && (
