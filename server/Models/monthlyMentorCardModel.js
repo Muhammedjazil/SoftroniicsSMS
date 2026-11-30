@@ -30,6 +30,7 @@ const monthlyMentorCardSchema = new mongoose.Schema({
 
     note: { type: String },
     mentorId: { type: mongoose.Schema.Types.ObjectId, ref: "Staff" },
+    mentorName: { type: String },
       isDeleted: {
     type: Boolean,
     default: false,
@@ -41,6 +42,6 @@ const monthlyMentorCardSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
-monthlyMentorCardSchema.index({ internId: 1, month: 1, mentorId: 1 }, { unique: true });
+monthlyMentorCardSchema.index({ internId: 1, month: 1 });
 
 module.exports = mongoose.model("MonthlyMentorCard", monthlyMentorCardSchema);

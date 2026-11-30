@@ -1,5 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   MdPersonOutline,
   MdOutlineCalendarToday,
@@ -11,6 +12,7 @@ import { useToast } from "../../../components/common/Toast";
 import "./Attendancestudent.css";
 
 const Attendancestudent = () => {
+  const navigate = useNavigate();
   const { showToast, ToastContainer } = useToast();
   const {
     takebranch,
@@ -529,8 +531,14 @@ const Attendancestudent = () => {
   // ============================================
 
   const attendanceStudentHandleViewCard = (student) => {
-    console.log("Selected student:", student);
-    showToast(`Intern: ${student.name}`, "info");
+    if (!student?.id) {
+      showToast("Intern details not available", "error");
+      return;
+    }
+
+    navigate(`/mentor-card?internId=${student.id}`, {
+      state: { student },
+    });
   };
 
   // ============================================

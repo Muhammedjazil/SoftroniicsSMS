@@ -5,10 +5,23 @@ const Intern = require("../Models/internModel");
 const Batch = require("../Models/batchModel");
 const MonthlyMentorCard = require("../Models/monthlyMentorCardModel");
 const Attendance = require("../Models/attendanceModel");
+const { Staff } = require("../Models/staffModel");
+const { User } = require("../Models/userModel");
 
 require("../Models/courseModel");
 require("../Models/branchModel");
-require("../Models/staffModel");
+
+// Drop legacy unique index so multiple/edited monthly cards work cleanly
+MonthlyMentorCard.collection
+  .dropIndex("internId_1_month_1_mentorId_1")
+  .catch(() => {});
+
+const getInitials = (name = "") => {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "IN";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+};
 
 // Find the correct intern using the same approach as Weekly Card
 const findIntern = async (req) => {
@@ -245,7 +258,7 @@ const getMyMonthlyCard = async (req, res) => {
         attendancePercentage,
 
         note: card.note || "-",
-        mentor: card.mentorId?.fullName || "Mentor",
+        mentor: card.mentorId?.fullName || card.mentorName || "Mentor",
       };
     });
 
@@ -363,17 +376,62 @@ const getMonthlyCardsByIntern = async (req, res) => {
       });
     }
 
+    const intern = await Intern.findOne({
+      _id: internId,
+      isDeleted: false,
+    })
+      .populate("branch", "branchName name")
+      .populate("course", "courseName name")
+      .populate("batch", "batchName name");
+
+    if (!intern) {
+      return res.status(404).json({
+        success: false,
+        message: "Intern not found",
+      });
+    }
+
+    let batchName = intern.batch?.batchName || intern.batch?.name || "";
+    if (!batchName) {
+      const batchDoc = await Batch.findOne({
+        interns: intern._id,
+        isDeleted: false,
+      }).select("batchName");
+      batchName = batchDoc?.batchName || "General";
+    }
+
     const cards = await MonthlyMentorCard.find({
       internId,
       isDeleted: { $ne: true },
     })
       .populate("internId", "fullName email admissionNumber")
-      .populate("mentorId", "fullName email")
-      .sort({ createdAt: 1 });
+      .populate("mentorId", "fullName name email")
+      .sort({ month: 1, createdAt: 1 });
+
+    const evaluations = cards.map((card) => ({
+      ...card.toObject(),
+      mentorName:
+        card.mentorId?.fullName ||
+        card.mentorId?.name ||
+        card.mentorName ||
+        "Mentor",
+    }));
 
     return res.status(200).json({
       success: true,
-      evaluations: cards,
+      intern: {
+        _id: intern._id,
+        fullName: intern.fullName || "Intern",
+        initial: getInitials(intern.fullName),
+        mode: (intern.courseStatus || "FULL TIME").toUpperCase(),
+        batch: batchName,
+        studentId:
+          intern.admissionNumber ||
+          `STU-${intern._id.toString().slice(-4).toUpperCase()}`,
+        course: intern.course?.courseName || intern.course?.name || "Course",
+        email: intern.email || intern.officialEmail || "",
+      },
+      evaluations,
     });
   } catch (error) {
     console.error("Get Monthly Cards By Intern Error:", error);
@@ -391,6 +449,8 @@ const getMonthlyCardsByIntern = async (req, res) => {
 const createOrUpdateMonthlyCard = async (req, res) => {
   try {
     const {
+      _id,
+      id,
       internId,
       month,
       mentorId,
@@ -406,10 +466,10 @@ const createOrUpdateMonthlyCard = async (req, res) => {
       });
     }
 
-    if (!month || Number(month) < 1 || Number(month) > 12) {
+    if (!month || Number(month) < 1) {
       return res.status(400).json({
         success: false,
-        message: "Month must be a number from 1 to 12",
+        message: "Month number must be 1 or greater",
       });
     }
 
@@ -425,33 +485,87 @@ const createOrUpdateMonthlyCard = async (req, res) => {
       });
     }
 
-    const filter = {
-      internId,
-      month: Number(month),
-      mentorId: mentorId || null,
-    };
+    let resolvedMentorId = mentorId || null;
+    let resolvedMentorName = "";
+
+    if (req.userType === "staff" && req.userId) {
+      const staff = await Staff.findById(req.userId).select("fullName name");
+      if (staff) {
+        resolvedMentorId = resolvedMentorId || staff._id;
+        resolvedMentorName = staff.fullName || staff.name || "Mentor";
+      }
+    } else if (req.userType === "admin" && req.userId) {
+      const admin = await User.findById(req.userId).select("name");
+      resolvedMentorName = admin?.name || "Admin";
+      if (!resolvedMentorId && internExists.careerAdvisor) {
+        resolvedMentorId = internExists.careerAdvisor;
+      }
+    }
+
+    const isAptitude = Boolean(req.body.isAptitude);
+    const isLogical = Boolean(req.body.isLogical);
+    const isTechnical = Boolean(req.body.isTechnical);
+    const isCommunication = Boolean(req.body.isCommunication);
 
     const updateData = {
-      ...req.body,
+      internId,
       month: Number(month),
+      attend: req.body.attend !== undefined ? String(req.body.attend).trim() : "",
+      totalDays:
+        req.body.totalDays !== undefined && req.body.totalDays !== ""
+          ? Number(req.body.totalDays)
+          : 0,
+      isAptitude,
+      aptitude: isAptitude ? String(req.body.aptitude || "").trim() : "",
+      aptitude_marks: isAptitude ? Number(req.body.aptitude_marks || 0) : null,
+      aptitude_total: isAptitude ? Number(req.body.aptitude_total || 100) : null,
+      isLogical,
+      logical: isLogical ? String(req.body.logical || "").trim() : "",
+      logical_marks: isLogical ? Number(req.body.logical_marks || 0) : null,
+      logical_total: isLogical ? Number(req.body.logical_total || 100) : null,
+      isTechnical,
+      technical: isTechnical ? String(req.body.technical || "").trim() : "",
+      technical_marks: isTechnical ? Number(req.body.technical_marks || 0) : null,
+      technical_total: isTechnical ? Number(req.body.technical_total || 100) : null,
+      isCommunication,
+      communication: isCommunication
+        ? String(req.body.communication || "").trim()
+        : "",
+      communication_marks: isCommunication
+        ? Number(req.body.communication_marks || 0)
+        : null,
+      communication_total: isCommunication
+        ? Number(req.body.communication_total || 100)
+        : null,
+      note: String(req.body.note || "").trim(),
       isDeleted: false,
       deletedAt: null,
     };
 
-    delete updateData._id;
+    if (resolvedMentorId) {
+      updateData.mentorId = resolvedMentorId;
+    }
+    if (resolvedMentorName) {
+      updateData.mentorName = resolvedMentorName;
+    }
 
-    const card = await MonthlyMentorCard.findOneAndUpdate(
-      filter,
-      { $set: updateData },
-      {
-        new: true,
-        upsert: true,
-        runValidators: true,
-        setDefaultsOnInsert: true,
-      }
-    )
-      .populate("internId", "fullName email admissionNumber")
-      .populate("mentorId", "fullName email");
+    const cardId = _id || id;
+    let card;
+
+    if (cardId && mongoose.Types.ObjectId.isValid(cardId)) {
+      card = await MonthlyMentorCard.findByIdAndUpdate(
+        cardId,
+        { $set: updateData },
+        { new: true, runValidators: true }
+      )
+        .populate("internId", "fullName email admissionNumber")
+        .populate("mentorId", "fullName name email");
+    } else {
+      card = await MonthlyMentorCard.create(updateData);
+      card = await MonthlyMentorCard.findById(card._id)
+        .populate("internId", "fullName email admissionNumber")
+        .populate("mentorId", "fullName name email");
+    }
 
     return res.status(200).json({
       success: true,

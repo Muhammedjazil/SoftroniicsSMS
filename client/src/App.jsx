@@ -28,6 +28,8 @@ import Tasks from "./pages/admin/Taskmanagement/Tasks";
 
 import Attendancestudent from "./pages/admin/Attendance/Attendancestudent";
 import Leaverequest from "./pages/admin/Attendance/Leaverequest";
+import MentorCard from "./pages/admin/Attendance/MentorCard";
+import MonthlyMentorCard from "./pages/admin/Attendance/MonthlyMentorCard";
 
 import ModuleManagement from "./pages/admin/syllabus/ModuleManagement";
 import TopicsManagement from "./pages/admin/syllabus/TopicsManagement";
@@ -348,6 +350,46 @@ function App() {
             >
               <Adminlayout>
                 <Attendancestudent />
+              </Adminlayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/mentor-card"
+          element={
+            <ProtectedRoute allowedTypes={["admin", "staff"]}>
+              <Adminlayout>
+                <MentorCard />
+              </Adminlayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/menor-card"
+          element={
+            <ProtectedRoute allowedTypes={["admin", "staff"]}>
+              <Adminlayout>
+                <MentorCard />
+              </Adminlayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/monthly-mentor-card"
+          element={
+            <ProtectedRoute allowedTypes={["admin", "staff"]}>
+              <Adminlayout>
+                <MonthlyMentorCard />
+              </Adminlayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/monthly-menor-card"
+          element={
+            <ProtectedRoute allowedTypes={["admin", "staff"]}>
+              <Adminlayout>
+                <MonthlyMentorCard />
               </Adminlayout>
             </ProtectedRoute>
           }

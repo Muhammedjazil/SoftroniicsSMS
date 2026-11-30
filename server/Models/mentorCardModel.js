@@ -24,6 +24,7 @@ const mentorCardSchema = new mongoose.Schema({
     // band: { type: String },
     note: { type: String },
     mentorId: { type: mongoose.Schema.Types.ObjectId, ref: "Staff" },
+    mentorName: { type: String },
       isDeleted: {
     type: Boolean,
     default: false,
@@ -35,6 +36,6 @@ const mentorCardSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
-mentorCardSchema.index({ internId: 1, week: 1, mentorId: 1 }, { unique: true });
+mentorCardSchema.index({ internId: 1, startDate: -1, createdAt: -1 });
 
 module.exports = mongoose.model("MentorCard", mentorCardSchema);
