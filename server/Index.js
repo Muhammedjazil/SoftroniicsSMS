@@ -30,8 +30,19 @@ const PORT = process.env.PORT || 7000;
 
 connectDb();
 
-app.use(cors());
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL
+      ? process.env.CLIENT_URL.split(",").map((s) => s.trim())
+      : true,
+    credentials: true,
+  })
+);
 app.use(express.json());
+
+app.get("/", (req, res) => {
+  res.status(200).json({ status: "ok", message: "SoftroniicsSMS API is running" });
+});
 
 app.use("/auth", authRoute);
 app.use("/Rolemanagement", roleRoute);
